@@ -28,6 +28,12 @@ function pageToutes(){const q=slug($('tq').value);put('tm',[h`<button type="butt
  $('ts').textContent=a.length?`${a.length} destination${a.length>1?'s':''}${mf?` au meilleur moment ${/^[ao]/.test(MOIS[mf-1])?'en '+MOIS[mf-1]:'en '+MOIS[mf-1]}`:''}. Chacune a son guide, prêt à devenir ton planning.${SOLO?'':' Pour une ville qui n’est pas là, écris son nom à l’accueil : Claude prépare le guide.'}`:SOLO?'On n’a pas encore cette destination. Essaie un pays, ou une grande ville voisine.':'Rien ici pour cette recherche. Écris le nom de la ville à l’accueil, Claude prépare le guide.';
  glisse($('tg'),'a',()=>put('tg',a.map(d=>h`<a class="dst" data-key="${d.k}" href="#ville-${d.k}">${img(d.ph,{alt:''})}<span><b>${d.n}</b><small>${d.pays}</small></span></a>`)),{pas:20});trait($('tm'),$('tm').querySelector('[aria-pressed=true]'))}
 
+// --- Repéré sur les réseaux : combien d’articles citent un lieu, et lesquels (données dans reseaux.js)
+const hote=u=>u.split('/')[2].replace('www.','');
+const cites=(id,v=C.id)=>{const r=RESEAUX[v.split('~')[0]],i=r?.l[id];return i&&{n:i.length,m:r.a.length,src:i.map(k=>r.a[k]),dit:`Cité par ${i.length} articles sur ${r.a.length}`}};
+function reperes(vid,c,vus){const r=RESEAUX[vid];if(!r)return'';const tous=Object.keys(r.l).map(k=>c.B[k]).filter(p=>p&&ph(p.id)),neufs=tous.filter(p=>!vus.has(p.id)),deja=tous.filter(p=>vus.has(p.id)),k=Math.max(0,6-neufs.length),l=[...neufs.slice(0,10),...deja.slice(0,k)],haut=deja.slice(k,k+4);if(l.length<3)return'';
+ return h`<section class="w sec vr"><h2>Repéré sur les réseaux</h2><p class="lead">On a lu ${r.a.length} articles sur les lieux les plus photographiés pour Instagram${vid==='londres'?' et TikTok':''}. Voici ceux qui reviennent le plus${neufs.length&&deja.length?', en commençant par ceux que tu n’as pas encore vus sur cette page':''}.</p><div class="scroll rang">${l.map(p=>h`<figure>${img(p.id,{alt:p.n})}<figcaption><b>${p.n}</b><small>${cites(p.id,vid).dit}</small><span>${p.x}</span></figcaption></figure>`)}</div>${haut.length?h`<p class="aussi">On y retrouve aussi ${haut.map(p=>p.n).join(', ')}.</p>`:''}<details class="srcs"><summary>Voir les ${r.a.length} articles</summary><ul>${r.a.map(([t,u,d])=>h`<li>${ext(u,t,'')}<small>${hote(u)}${d?', '+d:''}</small></li>`)}</ul></details></section>`}
+
 // --- Une destination
 let VID=null,CV=null,vj=0,VSEJ=[];
 function lumiere(c){const y=+today().slice(0,4)+(new Date().getMonth()>5?1:0);return Array.from({length:12},(_,i)=>{const s=sun(c,`${y}-${String(i+1).padStart(2,'0')}-15`);return Math.max(0,Math.min(24,s.down-s.up))})}
@@ -40,6 +46,7 @@ async function pageVille(id,o){const d=dests().find(x=>x.k===id);if(!d)return fa
  $('vim').src=g?photo(g):'photos/fin.jpg';$('vim').style.objectPosition=g&&PH[g].pos||'50% 50%';heureVille(d);$('vn').textContent=d.n;$('va').textContent=d.ac;
  put('vc',h`<section class="w sec vp"><p class="chapo">${f.x}</p>${infos(d,c,cur,c.tz,f.nb)}</section>
  ${av.length?h`<section class="w sec vm"><h2>À ne pas manquer</h2><div class="mos n${nm}">${av.slice(0,nm).map((x,i)=>h`<figure data-lieu="${x.id}">${img(x.id,{alt:x.n,lazy:i>1})}<figcaption><b><i>${i+1}</i>${x.n}</b>${x.x?h`<span>${x.x}</span>`:''}${x.s?h`<small>${x.s}</small>`:''}</figcaption></figure>`)}</div></section>`:''}
+ ${reperes(vid,c,new Set(av.slice(0,nm).map(x=>x.id)))}
  <section class="vk"><div id="mapv" role="group" aria-label="Carte de ${d.n}"></div></section>
  ${saison(d,c,f.s)}
  ${h`<section class="wash"><div class="w sec"><h2>Des séjours déjà calés</h2><p class="lead" id="vsl">On calcule trois exemples pour tes dates...</p><div id="vsj"></div></div></section><section class="w sec" id="vdo"></section>`}

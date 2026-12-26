@@ -1,6 +1,6 @@
 // Moteur de planning : aucune dépendance à la page, testable seul avec Node.
 const VILLES={};
-const T={classique:'Grands classiques',musee:'Musées',noel:'Magie de Noël',food:'Halles et saveurs',shop:'Marchés et shopping',vue:'Belles vues',balade:'Balades',pub:'Bars et soirées',potter:'Harry Potter',secret:'Hors des sentiers battus'};
+const T={classique:'Grands classiques',reseau:'Vu sur les réseaux',musee:'Musées',noel:'Magie de Noël',food:'Halles et saveurs',shop:'Marchés et shopping',vue:'Belles vues',balade:'Balades',pub:'Bars et soirées',potter:'Harry Potter',secret:'Hors des sentiers battus'};
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const dt=iso=>{const[a,m,j]=iso.split('-').map(Number);return new Date(Date.UTC(a,m-1,j))};
 const isoOf=d=>d.toISOString().slice(0,10);
@@ -31,7 +31,7 @@ const FETES=new Set('ba-pedrera ba-montjuic ba-pau ba-vicens ba-cosmo ba-guellp 
 const parseH=s=>{const[r,...off]=String(s).split('!'),[a,b]=r.split('-').map(Number);return{a,b,off:off.map(Number)}};
 function place(r){if(!Array.isArray(r))return r;const[id,n,z,p,d,c,w,t,h,o,x,u,more]=r,O=(o||'').split(' ').filter(Boolean),f=k=>O.includes(k)?1:0;
  return{id,n,z,p,d,c,w,t:t.split(' '),hh:parseH(h),x,u,k:f('e')?'e':f('b')?'b':'d',out:f('o'),jour:f('j'),sun:f('s'),m:f('m'),kid:f('k'),adult:f('a'),book:f('r'),st:f('x'),eat:f('f'),exc:f('z'),at:+O.find(y=>+y)||0,...more}}
-function ville(id,o){const c={...o,id};c.p=o.p.map(place);delete c.r;delete c.meal;c.B=Object.fromEntries(c.p.map(p=>[p.id,p]));c.P=c.p;c.fer=o.fer||FERIES[o.pays]||[];c.sym=o.cur;VILLES[id]=c;return c}
+function ville(id,o){const c={...o,id};c.p=o.p.map(place);const vus=typeof RESEAUX!=='undefined'&&RESEAUX[id.split('~')[0]]?.l;if(vus)for(const p of c.p)if(vus[p.id]&&!p.t.includes('reseau'))p.t.push('reseau');delete c.r;delete c.meal;c.B=Object.fromEntries(c.p.map(p=>[p.id,p]));c.P=c.p;c.fer=o.fer||FERIES[o.pays]||[];c.sym=o.cur;VILLES[id]=c;return c}
 
 let C=null; // ville active
 const use=L=>(C=VILLES[L.city],L);

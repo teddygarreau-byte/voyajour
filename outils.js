@@ -9,8 +9,8 @@ const $=i=>document.getElementById(i),SITE=location.origin+location.pathname;
 const LIST=[['londres','Londres'],['rome','Rome'],['lisbonne','Lisbonne'],['tokyo','Tokyo'],['newyork','New York'],['marrakech','Marrakech'],['barcelone','Barcelone'],['islande','Islande'],['paris','Paris']];
 const ALIAS={london:'londres',roma:'rome',lisbon:'lisbonne',lisboa:'lisbonne',tokio:'tokyo','new-york':'newyork','new-york-city':'newyork',nyc:'newyork',manhattan:'newyork',marrakesh:'marrakech',barcelona:'barcelone',iceland:'islande',reykjavik:'islande'};
 const VPAYS={londres:'Royaume-Uni',rome:'Italie',lisbonne:'Portugal',tokyo:'Japon',newyork:'États-Unis',marrakech:'Maroc',barcelone:'Espagne',islande:'Europe du Nord',paris:'France'};
-const TP={classique:'westminster',musee:'nhm',noel:'lights',food:'borough',shop:'camden',vue:'primrose',balade:'notting',pub:'soho',potter:'kx',secret:'dunstan'};
-const DIT={classique:'Les monuments qu\'il faut avoir vus',musee:'Une matinée au musée',noel:'Les lumières et les marchés de Noël',food:'Les halles, les marchés et les rues gourmandes',shop:'Marchés, friperies et boutiques',vue:'Un beau point de vue au coucher du soleil',balade:'Marcher au hasard des rues',pub:'Un verre, de la musique, finir tard',potter:'Sur les traces de Harry Potter',secret:'Les coins que personne ne connaît'};
+const TP={classique:'westminster',musee:'nhm',noel:'lights',food:'borough',shop:'camden',vue:'primrose',balade:'notting',pub:'soho',potter:'kx',secret:'dunstan',reseau:'neals'};
+const DIT={classique:'Les monuments qu\'il faut avoir vus',reseau:'Les lieux que tout le monde photographie',musee:'Une matinée au musée',noel:'Les lumières et les marchés de Noël',food:'Les halles, les marchés et les rues gourmandes',shop:'Marchés, friperies et boutiques',vue:'Un beau point de vue au coucher du soleil',balade:'Marcher au hasard des rues',pub:'Un verre, de la musique, finir tard',potter:'Sur les traces de Harry Potter',secret:'Les coins que personne ne connaît'};
 // Gabarits HTML : toute valeur insérée est échappée, sauf un autre gabarit.
 class Raw{constructor(s){this.s=s}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');

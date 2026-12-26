@@ -12,4 +12,4 @@ Tout tourne dans le navigateur, sans serveur ni compte. Les voyages restent sur 
 
 ## Sources
 
-Photos : Wikimedia Commons, auteurs et licences listés en bas du site. Cartes : OpenFreeMap, OpenMapTiles et les contributeurs OpenStreetMap (ODbL). Météo : Open-Meteo (CC BY 4.0). Polices : Dela Gothic One et Schibsted Grotesk (OFL 1.1).
+Photos : Wikimedia Commons et Flickr, auteurs et licences listés en bas du site. Cartes : OpenFreeMap, OpenMapTiles et les contributeurs OpenStreetMap (ODbL). Météo : Open-Meteo (CC BY 4.0). Polices : Dela Gothic One et Schibsted Grotesk (OFL 1.1).

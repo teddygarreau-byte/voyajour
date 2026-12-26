@@ -1,4 +1,4 @@
-// Photos : titre, auteur, licence et page source sur Wikimedia Commons.
+// Photos : titre, auteur, licence et page source sur Wikimedia Commons ou Flickr.
 const PH={"fin":{"t":"Hamnøya, Toppøya, Olenilsøya and other islands of Reinefjorden in Moskenes, Nordland, Norway, 2022 June","by":"Ximonic (Simo Räsänen)","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Hamn%C3%B8ya,_Topp%C3%B8ya,_Olenils%C3%B8ya_and_other_islands_of_Reinefjorden_in_Moskenes,_Nordland,_Norway,_2022_June.jpg"},
 "adapte":{"t":"Lisbao-Miradouro Santa Luzia","by":"Hansfotos","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Lisbao-Miradouro_Santa_Luzia.jpg"},
 "londres":{"t":"Tower Bridge at Dawn","by":"Fuzzypiggy","lic":"CC BY-SA 3.0","page":"https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_Dawn.jpg"},
@@ -213,4 +213,8 @@ const PH={"fin":{"t":"Hamnøya, Toppøya, Olenilsøya and other islands of Reine
 "g-amis":{"t":"A group of friends on a casual hike","by":"Altitonantis","lic":"CC0","page":"https://commons.wikimedia.org/wiki/File:A_group_of_friends_on_a_casual_hike.jpg"},
 "g-doux":{"t":"Senior-3336451 1920","by":"pasja1000","lic":"CC0","page":"https://commons.wikimedia.org/wiki/File:Senior-3336451_1920.jpg"},
 "g-fauteuil":{"t":"Old couple on coastline","by":"Shuman Charles, U.S. Fish and Wildlife Service","lic":"Public domain","page":"https://commons.wikimedia.org/wiki/File:Old_couple_on_coastline.jpg"},
-"g-famille":{"t":"Family in the Park PonteVedraBeachFloridaUSA","by":"KathrynHennessy","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Family_in_the_Park_PonteVedraBeachFloridaUSA.jpg"}};
+"g-famille":{"t":"Family in the Park PonteVedraBeachFloridaUSA","by":"KathrynHennessy","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Family_in_the_Park_PonteVedraBeachFloridaUSA.jpg"},
+"neals":{"t":"Neal's Yard - London, May 2011","by":"Robert Nyman","lic":"CC BY 2.0","page":"https://www.flickr.com/photos/39641067@N00/5756221994"},
+"neon":{"t":"God's Own Junkyard","by":"Paul Hudson","lic":"CC BY 2.0","page":"https://www.flickr.com/photos/64654599@N00/9757420013"},
+"cahoots":{"t":"Cahoots, Soho, W1","by":"Ewan Munro","lic":"CC BY-SA 2.0","page":"https://www.flickr.com/photos/55935853@N00/18832579276"},
+"arms":{"t":"The Churchill Arms - Kensington","by":"Mark Wordy","lic":"CC BY 2.0","page":"https://www.flickr.com/photos/61798879@N00/54460237719"}};
