@@ -67,11 +67,12 @@ function run(L,i,dayo,creux=PAUSE.midi){
   // En avance ? On part plus tard du logement, ou on allonge le temps libre juste avant. On n’attend pas devant la porte.
   if(tot){t+=jeu;dep=t}else if(z?.free!==undefined){z.free+=jeu;t+=jeu}else if(jeu>.7){out.push({free:jeu,t});t+=jeu}
   if(p.k!=='e')wait+=(p.exc?Math.max(0,jeu-1):jeu)*(tot?.6:1);mv+=p.exc?tr.m*.4:tr.m;if(tr.m)out.push({tr});if(late)out.push({late:dayo.late.m});
-  const e=st+p.d,bad=!h||e>h[1]+.01||e>b+.01||(p.jour&&e>S.down+.6)||(p.k==='d'&&e>18.6&&e>S.down+.6);if(bad)ok=false;out.push({p,t:st,bad});t=e;pos=p.p;if(p.mid)midi=true;
+  // Un spectacle à heure fixe se prend au début
+  const e=st+p.d,bad=!h||e>h[1]+.01||p.at&&p.k!=='e'&&st>p.at+.3||e>b+.01||(p.jour&&e>S.down+.6)||(p.k==='d'&&e>18.6&&e>S.down+.6);if(bad)ok=false;out.push({p,t:st,bad});t=e;pos=p.p;if(p.mid)midi=true;
   if(p.exc){const m=p.tr?.[0]||60;midi=true;mv+=m*.4;t+=m/60;out.push({tr:{m,h:p.tr?.[1]||C.mv,exc:2}});pos=home||C.c;if(p.k!=='e'&&t>b+.01)ok=false}};
  for(const id of dayo.ids){const p=C.B[id];if(!p)continue;const tv=pos?travel(pos,p.p,f).m/60:0;if(!midi&&!p.exc&&!(p.mid&&t<mL+1)&&(t>=mL+.2||(t>=mL-(tv>1&&creux>1?1.25:.6)&&t+(tv>1&&creux>1?tv:0)+p.d>mL+1.8))){const fin=up(Math.max(t,mL)+creux);out.push({free:fin-t,t,lib:'midi',lit:home?travel(pos,home,f).m:null});t=fin;midi=true}visit(p)}
  const eve=dayo.eve&&C.B[dayo.eve],soir=mD+PAUSE.soir,exc=out.at(-1)?.tr?.exc;
- if(b>=21&&eve){if(eve.eat)visit(eve);else{const h0=pos?travel(pos,eve.p,f).m:0,h1=home&&!exc?travel(pos,home,f):{m:0},h2=home?travel(home,eve.p,f):{m:0},E=eve.at&&eve.at<soir?eve.at:Math.max(soir,up(t+h0/60+1.25));
+ if(b>=21&&eve){if(eve.eat){/* On y mange : pas de pause avant, mais on y va le soir, pas en plein après-midi */const h0=pos?travel(pos,eve.p,f).m/60:0,E=Math.max(eve.at||mD-1,up(t+h0));if(E-t-h0>.7&&(out.length||!i))out.push({free:0,t,lib:'',lit:null});visit(eve,E)}else{const h0=pos?travel(pos,eve.p,f).m:0,h1=home&&!exc?travel(pos,home,f):{m:0},h2=home?travel(home,eve.p,f):{m:0},E=eve.at&&eve.at<soir?eve.at:Math.max(soir,up(t+h0/60+1.25));
    // Le logement est sur le chemin : on y repasse se poser avant de ressortir
    const pose=home&&(h1.m+h2.m-h0<=15||h1.m<=25&&h2.m<=25)&&E-t-(h1.m+h2.m)/60>=1;if(pose){if(h1.m){out.push({tr:{...h1,lit:1}});mv+=h1.m;t+=h1.m/60}pos=home}
    if(E-t-(pose?h2.m:h0)/60>.7&&(out.length||!i))out.push({free:0,t,lib:'soir',lit:pose||exc?0:home?h1.m:null});visit(eve,E)}}
@@ -84,11 +85,13 @@ function score(L,p,i,cl){const f=L.f;let x=p.w+(p.plus?.[dow(date(L,i))]||0);con
  if(f.who==='famille')x+=p.kid?2:p.adult?-20:0;else if(p.fam)x-=12;if(f.who==='couple'&&p.t.includes('vue'))x+=1;if(f.who==='solo'&&(p.t.includes('balade')||p.t.includes('secret')))x+=.8;if(f.who==='amis'&&p.t.includes('pub'))x+=1;if(f.acc&&p.st)x-=20;
  const e=p.c/(TAUX[C.cur]||1);if(+f.bud===0&&e>11)x-=5;if(+f.bud===1&&e>58)x-=1.5;if(p.z===cl)x+=2.5;return x}
 const taken=(L,skip)=>new Set(L.days.flatMap((d,j)=>j===skip?[]:[...d.ids,d.eve]));
-// À partir de combien d’heures un temps libre devient un trou dans la journée
-const TROP={midi:2,soir:3};
+// À partir de combien d’heures un temps libre devient un trou dans la journée, selon le rythme (2 tranquille, 3 équilibré, 4 à fond)
+const TROP={2:{midi:2,soir:3.5},3:{midi:2,soir:2.5},4:{midi:1.75,soir:2.25}};
+// Pour boucher un trou : combien d’étapes en plus, et de quelle durée au maximum
+const BOUCHE={2:[1,1.25],3:[2,1.25],4:[3,1.5]};
 function rate(L,i,o,cl){const r=run(L,i,o),{a,b}=bounds(L,i);if(!r.ok)return-1e9;const ps=[...o.ids,o.eve].filter(Boolean).map(x=>C.B[x]),S=sun(C,date(L,i));
  let v=ps.reduce((a,p)=>a+score(L,p,i,cl)+(p.k==='d'?p.d*.9:0),0)-(C.car?r.mv*.04+Math.max(0,r.mv-240)*.06+r.tard*.04:r.mv*(b-a<7?.12:.08)+r.tard*.05)-r.wait*2;
- r.out.forEach(e=>{const lim=TROP[e.lib]||1.5;if(e.free>lim)v-=(e.free-lim)*2.2;if(e.p?.sun&&e.t<=S.down+.1&&e.t+e.p.d>=S.down-.1)v+=2});if(b<21&&r.end+r.sac/60<b-2)v-=(b-2-r.end-r.sac/60)*1.2;const m=ps.filter(p=>p.m||p.t[0]==='musee').length;if(m>1)v-=(m-1)*4.5;
+ const P=+L.f.pace;r.out.forEach(e=>{const lim=(TROP[P]||TROP[3])[e.lib]||1.5;if(e.free>lim)v-=(e.free-lim)*2.2;if(e.lib==='soir'&&e.free<1.75)v-=(1.75-e.free)*4;if(e.p?.sun&&e.t<=S.down+.1&&e.t+e.p.d>=S.down-.1)v+=2});if(b<21&&r.end+r.sac/60<b-2)v-=(b-2-r.end-r.sac/60)*1.2;const m=ps.filter(p=>p.m||p.t[0]==='musee').length;if(m>1)v-=(m-1)*4.5;
  const g=k=>ps.filter(p=>p.t[0]===k).length;v-=Math.max(0,g('vue')-1)*5+Math.max(0,g('shop')-1)*3+Math.max(0,g('balade')-2)*2.5+Math.max(0,ps.filter(p=>p.t.includes('vue')).length-2)*2.5;
  // Pas d’aller-retour : revenir dans un quartier qu’on vient de quitter coûte cher
  const q=o.ids.map(x=>C.B[x]);if(!C.car)for(let k=2;k<q.length;k++)if(km(q[k-1].p,q[k].p)>1.8&&q.slice(0,k-1).some(z=>km(z.p,q[k].p)<km(z.p,q[k-1].p)*.55))v-=3.5;return v}
@@ -99,8 +102,8 @@ function fill(L,i,quota=9){let top=null;const {a,b}=bounds(L,i),full=Math.min(b,
  if(L.days[i].ids.some(x=>C.B[x]?.exc)){const c=L.days[i],K=c.lock||[],ex=c.ids.find(x=>C.B[x].exc);let o={...c,late:null,ids:c.ids.filter(x=>x===ex||K.includes(x)),eve:K.includes(c.eve)?c.eve:null};if(!o.eve&&b>=21){const e=best(L,i,o,pool(L,i,'e').filter(p=>score(L,p,i)>-6),null,'e');if(e)o=e.o}L.days[i]=o;return}
  for(const cl in C.z){const c=L.days[i],K=c.lock||[];let o={...c,late:null,ids:c.ids.filter(x=>K.includes(x)),eve:K.includes(c.eve)?c.eve:null},v=o.ids.length||o.eve?rate(L,i,o,cl):0;
   if(b>=21&&!o.eve){const e=best(L,i,o,pool(L,i,'e').filter(p=>score(L,p,i)>-6),cl,'e');if(e){o=e.o;v=e.v}}
-  const gap=o=>+L.f.pace>2&&o.ids.length<max+(quota<9?1:2)&&run(L,i,o).out.some(e=>e.free>({midi:2.5,soir:3.25}[e.lib]||2)&&e.t<19);
-  while(o.ids.length<max||gap(o)){const n=best(L,i,o,pool(L,i,'d').filter(p=>!o.ids.includes(p.id)&&p.id!==o.eve),cl,'d');if(!n||(n.v<v&&o.ids.length>1))break;o=n.o;v=n.v}
+  const P=+L.f.pace,[plus,court]=BOUCHE[P]||BOUCHE[3],T=TROP[P]||TROP[3],gap=o=>o.ids.length<max+(quota<9?Math.min(1,plus):plus)&&run(L,i,o).out.some(e=>e.free>(T[e.lib]||1.75)+.25&&e.t<19);
+  while(o.ids.length<max||gap(o)){const bouche=o.ids.length>=max,n=best(L,i,o,pool(L,i,'d').filter(p=>!o.ids.includes(p.id)&&p.id!==o.eve&&(!bouche||p.d<=court)),cl,'d');if(!n||(n.v<v-(bouche?.8:0)&&o.ids.length>1))break;o=n.o;v=n.v}
   if(!top||v>top.v)top={o,v}}
  L.days[i]=top.o}
 // Longs séjours : on place des excursions au milieu, et on partage les lieux entre toutes les journées.
@@ -112,7 +115,7 @@ function repartir(L){const n=+L.f.n,libres=L.days.map((d,i)=>i).filter(i=>i&&i<n
 // Crée l’étape d’un voyage dans une ville ; garde les lieux bloqués si on repart d’un ancien planning.
 function make(city,f,old){const L=use({city,f:{...f},days:[],ver:old?.ver||{},log:old?.log||[]});
  L.days=Array.from({length:f.n},(_,i)=>{const o=old?.days&&old.city===city?old.days[diffD(old.f.start,addD(f.start,i))]:null,K=o?.lock||[];return{ids:o?o.ids.filter(x=>K.includes(x)):[],eve:o&&K.includes(o.eve)?o.eve:null,rain:false,lock:K}});
- const Q=repartir(L),nb=L.days.map((_,i)=>C.P.filter(p=>hours(L,p,date(L,i))).length);[...L.days.keys()].sort((x,y)=>nb[x]-nb[y]).forEach(i=>fill(L,i,Q[i]));if(f.n>3)egaliser(L);if(f.n>1)echanger(L);return L}
+ const Q=repartir(L),nb=L.days.map((_,i)=>C.P.filter(p=>hours(L,p,date(L,i))).length);[...L.days.keys()].sort((x,y)=>nb[x]-nb[y]).forEach(i=>fill(L,i,Q[i]));if(f.n>3)egaliser(L);if(f.n>1)echanger(L);boucher(L);return L}
 // Le quartier où l’on passe le plus de temps dans une journée
 const coeur=d=>{const c={};d.ids.forEach(x=>{const p=C.B[x];if(p)c[p.z]=(c[p.z]||0)+p.d});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||C.B[d.eve]?.z};
 // On échange ou on déplace des étapes entre deux journées tant que l’ensemble y gagne : moins de trajets, des journées plus cohérentes.
@@ -121,6 +124,9 @@ function echanger(L){const J=L.days.map((_,i)=>i).filter(i=>!L.days[i].ids.some(
  for(let t=0;mieux&&t<4;t++){mieux=false;for(const a of J)for(const b of J){if(b<=a)continue;const ok=(i,id)=>!id||!L.days[i].no?.includes(id)&&hours(L,C.B[id],date(L,i));let g=null;const A=L.days[a],B=L.days[b],la=A.ids.filter(x=>!A.lock?.includes(x)),lb=B.ids.filter(x=>!B.lock?.includes(x));
   for(const x of[...la,null])for(const y of[...lb,null]){if(!x&&!y||!y&&(A.ids.length<(R[a]<-1e8?2:3)||B.ids.length>L.f.pace)||!x&&(B.ids.length<(R[b]<-1e8?2:3)||A.ids.length>L.f.pace)||!ok(b,x)||!ok(a,y))continue;const u=pose(a,{...A,ids:A.ids.filter(i=>i!==x)},y);if(!u||u.v<-1e8)continue;const w=pose(b,{...B,ids:B.ids.filter(i=>i!==y)},x);if(!w)continue;const v=u.v+w.v-R[a]-R[b];if(v>.8&&(!g||v>g.v))g={v,u,w}}
   if(g){L.days[a]=g.u.o;L.days[b]=g.w.o;R[a]=g.u.v;R[b]=g.w.v;mieux=true}}}}
+// Après les échanges, il peut rester un long creux en fin d’après-midi : on y glisse une étape courte, sans dépasser ce que le rythme permet.
+function boucher(L){const P=+L.f.pace,[plus,court]=BOUCHE[P]||BOUCHE[3],T=TROP[P]||TROP[3];L.days.forEach((d,i)=>{if(d.ids.some(x=>C.B[x]?.exc))return;const{a,b}=bounds(L,i),lim=Math.max(1,Math.round((Math.min(b,18)-a)/8*P))+plus;
+  for(let o=L.days[i];o.ids.length<lim;o=L.days[i]){if(!run(L,i,o).out.some(e=>e.free>(T[e.lib]||1.75)+.25&&e.t<19))break;const cl=coeur(o),n=best(L,i,o,pool(L,i,'d').filter(p=>!o.ids.includes(p.id)&&p.id!==o.eve&&p.d<=court&&score(L,p,i)>0),cl,'d');if(!n||n.v<rate(L,i,o,cl)+.5)break;L.days[i]=n.o}})}
 // Dernière passe : une journée presque vide reprend une étape aux journées les plus chargées.
 function egaliser(L){const jour=d=>d.ids.length&&d.ids.some(x=>C.B[x].exc),plein=i=>{const{a,b}=bounds(L,i);return Math.min(b,18)-a>5};
  for(let t=0;t<14;t++){const J=L.days.map((d,i)=>({d,i,n:d.ids.length})).filter(x=>!jour(x.d)&&plein(x.i)).sort((a,b)=>a.n-b.n),p=J[0];if(!p||p.n>2)return;let m=null;

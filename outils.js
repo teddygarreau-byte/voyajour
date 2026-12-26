@@ -33,6 +33,11 @@ const SANS_LOTS=!Object.keys(LOTS).length,lotDe=f=>SANS_LOTS?'':DANS[f]||(/^w-.+
 const chargeLot=n=>LOTP[n]??=fetch(`lots/${n}.json`).then(r=>{if(!r.ok)throw Error('lot '+n);return r.json()}).then(o=>{for(const k in o)VUES[k]=URL.createObjectURL(new Blob([octets(o[k])],{type:'image/jpeg'}))}).catch(e=>{delete LOTP[n];throw e});
 // Sur téléphone, les grandes photos de ville ont une version légère : m-<ville>, ou la photo normale à la place du grand format
 const photo=k=>{if(PH[k]?.u)return`${PH[k].u}&w=${tel()?900:1200}&q=80&auto=format&fit=max`;let f=PH[k]?.file||k;if(tel())f=f.replace(/^w-([a-z]+)$/,'m-$1').replace(/-g$/,'');return VUES[f]||(lotDe(f)?VIDE_+f:`photos/${f}.jpg`)};
+// Vignette carrée pour les repères de la carte
+const mini=k=>{const f=PH[k]?.file||k;return PH[k]?.u?`${PH[k].u}&w=132&h=132&q=70&auto=format&fit=crop`:lotDe(f)||VUES[f]?photo(k):`photos/mini/${f}.jpg`};
+// Les grands lieux d’une ville, du plus incontournable au moins connu : ils restent sur la carte même hors programme.
+const celebre=p=>p.w+(p.t.includes('classique')?2.2:0)+(p.t.includes('vue')?.8:0)+(p.t.includes('reseau')?.5:0)+(p.out?.8:p.t[0]==='musee'?-1:0)-(p.k==='e'?3:0)-(['food','shop','pub'].includes(p.t[0])?2.5:0);
+const phares=(c,n=24)=>c.p.filter(p=>!p.exc&&!p.at&&ph(p.id)&&celebre(p)>=3).sort((a,b)=>celebre(b)-celebre(a)).slice(0,n).map(p=>({p:p.p,id:p.id,nom:p.n,x:p.x}));
 const photoSure=async k=>{const f=PH[k]?.file||k,n=lotDe(f);if(n&&!VUES[f])await chargeLot(n);return photo(k)};
 const poseLot=async(i,essai=0)=>{const f=i.src.slice(VIDE_.length);try{await chargeLot(lotDe(f));if(i.src===VIDE_+f)i.src=VUES[f]}catch{if(essai<2&&i.isConnected)setTimeout(()=>i.src===VIDE_+f&&poseLot(i,essai+1),2500*(essai+1))}};
 const guetLot=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){guetLot.unobserve(e.target);if(e.target.src.startsWith(VIDE_))poseLot(e.target)}},{rootMargin:'700px'});
@@ -46,4 +51,6 @@ const links=t=>new Raw(esc(t).replace(/&#60;a&#62;(https:\/\/[^\s&]+)&#60;\/a&#6
 const ext=(u,t,c='b')=>url(u=String(u||'').replace(/'/g,'%27'))?h`<a class="${c}" href="${u}" target="_blank" rel="noopener">${t}</a>`:'';
 const maps=(q,p)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const opts=(id,l,v)=>{put(id,l.map(([a,b])=>h`<option value="${a}">${b}</option>`));if(v!==undefined)$(id).value=v};
-let tm;const toast=(m,u)=>{const t=$('toast');t.children[0].textContent=m;t.children[1].hidden=!u;t.hidden=false;clearTimeout(tm);tm=setTimeout(()=>t.hidden=true,u?8000:4500)};
+// Le message passe devant la fiche ou la grande carte quand elles sont ouvertes
+const haut=t=>{const g=$('grand'),ou=g?.open?g:document.body;if(t.parentElement!==ou)ou.append(t);if(t.showPopover){try{t.hidePopover()}catch{}if(!t.hidden)t.showPopover()}};
+let tm;const toast=(m,u)=>{const t=$('toast');t.children[0].textContent=m;t.children[1].hidden=!u;t.hidden=false;haut(t);clearTimeout(tm);tm=setTimeout(()=>{t.hidden=true;haut(t)},u?8000:4500)};

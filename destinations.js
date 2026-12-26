@@ -47,12 +47,14 @@ async function pageVille(id,o){const d=dests().find(x=>x.k===id);if(!d)return fa
  put('vc',h`<section class="w sec vp"><p class="chapo">${f.x}</p>${infos(d,c,cur,c.tz,f.nb)}</section>
  ${av.length?h`<section class="w sec vm"><h2>À ne pas manquer</h2><div class="mos n${nm}">${av.slice(0,nm).map((x,i)=>h`<figure data-lieu="${x.id}">${img(x.id,{alt:x.n,lazy:i>1})}<figcaption><b><i>${i+1}</i>${x.n}</b>${x.x?h`<span>${x.x}</span>`:''}${x.s?h`<small>${x.s}</small>`:''}</figcaption></figure>`)}</div></section>`:''}
  ${reperes(vid,c,new Set(av.slice(0,nm).map(x=>x.id)))}
- <section class="vk"><div id="mapv" role="group" aria-label="Carte de ${d.n}"></div></section>
+ <section class="vk"><div id="mapv" role="group" aria-label="Carte de ${d.n}"></div><div id="mapc" class="carton" role="status" hidden></div></section>
  ${saison(d,c,f.s)}
  ${h`<section class="wash"><div class="w sec"><h2>Des séjours déjà calés</h2><p class="lead" id="vsl">On calcule trois exemples pour tes dates...</p><div id="vsj"></div></div></section><section class="w sec" id="vdo"></section>`}
  ${ex.length?h`<section class="w sec vx"><h2>Une journée ailleurs</h2><p class="lead">À partir de six jours sur place, on glisse une excursion au milieu du séjour.</p><div class="scroll rang">${ex.map(p=>h`<figure>${img(p.id,{alt:p.n})}<figcaption><b>${p.n}</b><span>${p.x}</span><small>${dur((p.tr?.[0]||60)/60)} ${p.tr?.[1]||''}</small></figcaption></figure>`)}</div></section>`:''}
  <section class="end sol" style="--sol:var(--${teinte(d.k)})"><div class="w"><h2>On part ${a} ?</h2><button type="button" class="go" data-haut>Choisir mes dates</button></div>${g?h`<img src="${photo(g)}" alt="" loading="lazy" style="object-position:${PH[g].pos||'50% 50%'}">`:''}</section>`);
- const pts=(av.length?av.slice(0,nm):top).map((x,i)=>({p:x.p,n:i+1,id:x.id,ph:ph(x.id),nom:x.n}));CV=null;vu($('mapv'),()=>{if(j!==vj)return;CV=new Plan($('mapv'),{onPoint:i=>document.querySelector(`#vc [data-lieu="${i}"]`)?.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})});CV.set(vid,c.c,pts,[],{libre:1,anim:1})},.1);
+ // Un grand lieu touché sur la carte : sa photo et deux lignes, sans quitter la carte
+ const gr=phares(c),carton=p=>{const e=$('mapc');if(!p){e.hidden=true;e.replaceChildren();return}e.hidden=false;put(e,h`${img(p.id,{lazy:false,alt:p.nom})}<div><b>${p.nom}</b><p>${p.x}</p></div><button type="button" class="b" data-x aria-label="Fermer la fiche de ${p.nom}">Fermer</button>`);e.querySelector('[data-x]').onclick=()=>carton(null);if(!calm())e.animate([{transform:'translateY(16px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})};
+ const pts=(av.length?av.slice(0,nm):top).map((x,i)=>({p:x.p,n:i+1,id:x.id,ph:ph(x.id),nom:x.n}));CV=null;vu($('mapv'),()=>{if(j!==vj)return;CV=new Plan($('mapv'),{onPoint:i=>document.querySelector(`#vc [data-lieu="${i}"]`)?.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'}),onPhare:i=>carton(gr.find(p=>p.id===i))});CV.set(vid,c.c,pts,[],{libre:1,anim:1,phares:gr})},.1);
  setTimeout(()=>sejours(vid,j,o),700);return true}
 // Les séjours types sont de vrais plannings, calculés pour les dates choisies.
 async function sejours(id,j,o){const S=id==='islande'?SEJOURS_IS:SEJOURS,st=o.date(),out=[];
