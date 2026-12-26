@@ -23,7 +23,7 @@ class Calendrier{
   this.ms.innerHTML=un.join('');const c=this.ms.querySelector(`[data-d="${foc||this.a}"]:not(:disabled)`)||this.ms.querySelector('[data-d]:not(:disabled)');if(c)c.tabIndex=0;this.h.querySelector('[data-m="-1"]').disabled=this.vue<=this.min;this.teinte()}
  teinte(){let a=this.a,b=this.fini?addD(a,this.n-1):this.surv&&this.surv>=a?this.surv:a;const lim=addD(a,MAXJ-1),trop=!this.fini&&b>lim;if(trop)b=lim;const t=today();
   for(const x of this.ms.querySelectorAll('[data-d]')){const d=x.dataset.d,s=d===a,f=d===b;x.className=(s?'deb ':'')+(f?'fin ':'')+(d>a&&d<b?'mil ':'')+(s&&f?'seul ':'')+(d===t?'auj ':'')+(!this.fini&&d>lim?'loin':'');s||f?x.setAttribute('aria-pressed','true'):x.removeAttribute('aria-pressed')}
-  const n=diffD(a,b)+1;this.nbj.textContent=nj(n);this.p.textContent=this.fini?n>1?`${cap(lab(a))} au ${lab(b)}`:cap(lab(a)):trop?`${MAXJ} jours maximum par ville`:'Choisis maintenant ta date de retour';const[m,p]=this.h.querySelectorAll('[data-j]');m.disabled=!this.fini||this.n<=1;p.disabled=!this.fini||this.n>=MAXJ}
+  const n=diffD(a,b)+1;this.nbj.textContent=nj(n);this.p.textContent=this.fini?n>1?`${cap(lab(a))} au ${lab(b)}`:cap(lab(a)):trop?`${MAXJ} jours maximum par ville`:'Choisis maintenant ta date de retour';const[m,p]=this.h.querySelectorAll('[data-j]');m.disabled=!this.fini||this.n<=1;p.disabled=this.fini&&this.n>=MAXJ}
  choisit(d){if(this.fini||d<this.a){this.a=d;this.n=1;this.fini=false;this.surv=null;this.teinte();return}
   this.n=Math.min(MAXJ,diffD(this.a,d)+1);this.fini=true;this.teinte();this.change?.(this.a,this.n,true)}
  duree(n){if(n<1||n>MAXJ)return;this.n=n;this.fini=true;this.teinte();this.change?.(this.a,n,false)}

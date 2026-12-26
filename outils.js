@@ -32,7 +32,7 @@ for(const[n,l]of Object.entries(LOTS))for(const k of l.split(' '))DANS[k]=n;
 const SANS_LOTS=!Object.keys(LOTS).length,lotDe=f=>SANS_LOTS?'':DANS[f]||(/^w-.+-\d$/.test(f)?f.slice(0,-2):'');
 const chargeLot=n=>LOTP[n]??=fetch(`lots/${n}.json`).then(r=>{if(!r.ok)throw Error('lot '+n);return r.json()}).then(o=>{for(const k in o)VUES[k]=URL.createObjectURL(new Blob([octets(o[k])],{type:'image/jpeg'}))}).catch(e=>{delete LOTP[n];throw e});
 // Sur téléphone, les grandes photos de ville ont une version légère : m-<ville>, ou la photo normale à la place du grand format
-const photo=k=>{let f=PH[k]?.file||k;if(tel())f=f.replace(/^w-([a-z]+)$/,'m-$1').replace(/-g$/,'');return VUES[f]||(lotDe(f)?VIDE_+f:`photos/${f}.jpg`)};
+const photo=k=>{if(PH[k]?.u)return`${PH[k].u}&w=${tel()?900:1200}&q=80&auto=format&fit=max`;let f=PH[k]?.file||k;if(tel())f=f.replace(/^w-([a-z]+)$/,'m-$1').replace(/-g$/,'');return VUES[f]||(lotDe(f)?VIDE_+f:`photos/${f}.jpg`)};
 const photoSure=async k=>{const f=PH[k]?.file||k,n=lotDe(f);if(n&&!VUES[f])await chargeLot(n);return photo(k)};
 const poseLot=async(i,essai=0)=>{const f=i.src.slice(VIDE_.length);try{await chargeLot(lotDe(f));if(i.src===VIDE_+f)i.src=VUES[f]}catch{if(essai<2&&i.isConnected)setTimeout(()=>i.src===VIDE_+f&&poseLot(i,essai+1),2500*(essai+1))}};
 const guetLot=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){guetLot.unobserve(e.target);if(e.target.src.startsWith(VIDE_))poseLot(e.target)}},{rootMargin:'700px'});

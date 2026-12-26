@@ -1,0 +1,4 @@
+# Clés privées : jamais en ligne
+.env
+.env.*
+.DS_Store
