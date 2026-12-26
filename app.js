@@ -65,7 +65,7 @@ put('cities',h`<div><ul>${VITRINE.map(([k,n],i)=>h`<li><a href="#ville-${k}" cla
 document.querySelectorAll('img[data-ph]').forEach(i=>{const k=i.dataset.ph;i.src=photo(k);if(PH[k]?.pos)i.style.objectPosition=PH[k].pos});
 put('villes',dests().map(d=>h`<option value="${d.n}">`));
 const DN=Array.from({length:10},(_,i)=>[i+1,i?`${i+1} jours`:'1 jour']);opts('ln',DN,3);
-const QUI={solo:'En solo',couple:'En couple',amis:'Entre amis',famille:'Avec des enfants'},PLUS={doux:'Rythme tranquille',eco:'Petit budget',acc:'Poussette ou fauteuil'};
+const QUI={solo:'En solo',couple:'En couple',amis:'Entre amis',famille:'Avec des enfants'};
 // --- Sur téléphone, la recherche s’ouvre en plein écran, une question à la fois : où, quand, avec qui
 const Assist={k:0,neuf:true,Q:[['Tu pars où ?','Destination','aube'],['Tu pars quand ?','Dates','matin'],['Tu pars avec qui ?','Voyageurs','midi']],
  ouvre(k=1){const d=$('dcree');if(!d.open){Volets.ferme();const N=[document.querySelector('#go .ou'),$('popdat'),$('popqui')];this.R=N.map((n,i)=>{const m=document.createComment('');n.before(m);$('crc').children[i].append(n);n.hidden=false;return[m,n]});this.k=k;this.neuf=true;d.showModal()}this.va(k)},
@@ -76,16 +76,14 @@ const Assist={k:0,neuf:true,Q:[['Tu pars où ?','Destination','aube'],['Tu pars 
  ferme(){const d=$('dcree');if(d.open)d.close();this.range()}};
 // --- Barre de recherche : dates et voyageurs
 const calH=new Calendrier($('calH'),{change:(a,n,clic)=>{$('when').value=a;$('long').value=n;majBarre();if(clic)setTimeout(()=>Volets.actif?.b===$('bdat')&&calH.fini&&!Volets.actif.bas&&Volets.ferme(true),420)}});
-const besoins=()=>[...$('plusl2').querySelectorAll('input:checked')].map(i=>i.value);
-function majBarre(){const n=+$('long').value,x=besoins();$('vdat').textContent=`${plage($('when').value,n)}, ${nj(n)}`;$('vqui').textContent=QUI[$('with').value]+(x.length===1?', '+low(PLUS[x[0]]):x.length?` et ${x.length} besoins`:'');const d=$('where').value.trim();$('ln1').textContent=d||'Tu pars où ?';$('ln2').textContent=`${plage($('when').value,n)}, ${low(QUI[$('with').value])}`;Assist.maj()}
-put('quil',Object.entries(QUI).map(([k,n])=>h`<label><input type="radio" name="qui" value="${k}" ${k==='couple'?h`checked`:''}>${img('g-'+k)}<span>${n}</span></label>`));put('plusl2',Object.entries(PLUS).map(([k,n])=>h`<label><input type="checkbox" value="${k}"><span>${n}</span></label>`));
+function majBarre(){const n=+$('long').value;$('vdat').textContent=`${plage($('when').value,n)}, ${nj(n)}`;$('vqui').textContent=QUI[$('with').value];const d=$('where').value.trim();$('ln1').textContent=d||'Tu pars où ?';$('ln2').textContent=`${plage($('when').value,n)}, ${low(QUI[$('with').value])}`;Assist.maj()}
+put('quil',Object.entries(QUI).map(([k,n])=>h`<label><input type="radio" name="qui" value="${k}" ${k==='couple'?h`checked`:''}>${img('g-'+k)}<span>${n}</span></label>`));
 $('popqui').addEventListener('change',e=>{if(e.target.name==='qui')$('with').value=e.target.value;majBarre()});
 $('when').value=addD(today(),30);$('long').value=4;calH.pose($('when').value,4);majBarre();
 const ouvreDates=()=>{if(tel())return Assist.ouvre(2);if(Volets.actif?.b!==$('bdat')){calH.vue=$('when').value.slice(0,7)+'-01';calH.nb=innerWidth>760?2:1;calH.dessine();Volets.ouvre($('bdat'),$('popdat'))}};
 $('bdat').onclick=()=>Volets.actif?.b===$('bdat')?Volets.ferme():ouvreDates();$('bqui').onclick=()=>Volets.ouvre($('bqui'),$('popqui'));$('popdat').addEventListener('volet-ferme',()=>calH.termine());$('dpop').addEventListener('close',()=>Volets.ferme());
 put($('lance').querySelector('i'),ic('suite'));$('lance').onclick=()=>Assist.ouvre($('where').value.trim()?2:1);$('dcree').addEventListener('close',()=>Assist.range());$('crx').onclick=()=>Assist.k>1?Assist.va(Assist.k-1):Assist.ferme();$('crp').onclick=e=>{const b=e.target.closest('[data-cr]');if(b)Assist.va(+b.dataset.cr)};$('crok').onclick=()=>{if(Assist.k<3)return Assist.va(Assist.k+1);Assist.ferme();$('go').requestSubmit()};
 for(const b of document.querySelectorAll('[data-volet]'))b.addEventListener('click',()=>Volets.ferme(true));
-const profil=()=>{const x=besoins();return{who:$('with').value,pace:x.includes('doux')?2:3,bud:x.includes('eco')?0:1,acc:x.includes('acc')?1:0}};
 // --- Accueil : un tour du monde à l’heure réelle. La lumière, le soleil ou la lune et la photo sont ceux de la ville, maintenant.
 const HERO={};
 {const P=$('heures'),b=$('hpause'),S=$('soleil');let L=tourDuMonde(),k=-1,off=RM.matches,t,tour=0,tient=false;
@@ -137,12 +135,19 @@ const prog=()=>{const p=PD;if(!p||p.id)return;const n=p.found.length,s=p.err?(p.
  $('gen').textContent=s;$('cs').textContent=s;$('cb').style.width=(p.pack?100:Math.min(95,6+n*4.5))+'%';if(view==='creation'&&p.pts?.length){C3??=new Plan($('map3'),{fixe:1});C3.set(p.m?'w-'+p.m.id:null,p.m?p.m.c:p.pts[0].p,[...p.pts],[],{libre:1,anim:1,trace:300,marge:margeC()})}{const u=$('cl');while(u.children.length>p.found.length)u.lastChild.remove();for(const x of p.found.slice(u.children.length)){const l=document.createElement('li');l.textContent=x;u.append(l);move(l,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}])}}$('again').hidden=!p.err;$('stop').hidden=!!p.err;if(p.err&&view==='envies')location.hash='creation'};
 let DK=[],di=0,pick=[];
 function deck(){const v=PD.id&&VILLES[PD.id],used=new Set(),ks=Object.keys(DIT).filter(k=>v?v.p.some(p=>p.t.includes(k)&&(k!=='noel'||inSeason(['11-15','01-05'],PD.f.start))):!['noel','potter','reseau'].includes(k));
- DK=ks.map(k=>{let im=TP[k];if(v){const b=v.p.filter(p=>p.t.includes(k)&&ph(p.id)&&!used.has(p.id)).sort((a,b)=>b.w-a.w)[0];if(b){im=b.id;used.add(b.id)}}else if(PD.m&&k==='classique'&&ph('w-'+PD.m.id))im='w-'+PD.m.id;return{k,im}});di=0;pick=[];
+ DK=ks.map(k=>{let im=TP[k];if(v){const b=v.p.filter(p=>p.t.includes(k)&&ph(p.id)&&!used.has(p.id)).sort((a,b)=>b.w-a.w)[0];if(b){im=b.id;used.add(b.id)}}else if(PD.m&&k==='classique'&&ph('w-'+PD.m.id))im='w-'+PD.m.id;return{k,im}});di=0;pick=[];$('envies').classList.remove('fin');$('rf').hidden=true;
  $('et').textContent=`${PD.name}, qu’est‑ce qui te tente ?`;$('es').textContent=`${PD.f.n>1?PD.f.n+' jours':'Une journée'} à partir du ${lab(PD.f.start)}. Garde ce qui te plaît, passe le reste.`;$('gen').textContent='';prog();cards()}
 function cards(){$('ec').textContent=di<DK.length?`${di+1} sur ${DK.length}`:'';put('stack',DK.slice(di,di+3).reverse().map((c,j,a)=>{const z=a.length-1-j;return h`<div class="card" style="--z:${z}" ${z?'':h`data-top`}>${img(c.im,{lazy:false})}<span class="tam oui">Ça me tente</span><span class="tam non">Pas pour moi</span><div><h2>${T[c.k]}</h2><p>${DIT[c.k]}</p></div></div>`}))}
 let anim=0;
-function vote(y,vite){if(anim||di>=DK.length)return;const c=$('stack').querySelector('[data-top]');if(y)pick.push(DK[di].k);anim=1;$('stack').querySelectorAll('.card:not([data-top])').forEach(x=>x.style.setProperty('--z',Math.max(0,x.style.getPropertyValue('--z')-1)));c.style.setProperty('--o',1);c.classList.add(y?'oui':'non');setTimeout(()=>{anim=0;di++;if(di>=DK.length)finish();else cards()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:300)}
-async function finish(){const p=PD;if(!p)return;if(pick.length)p.f.tags=pick;compose(p.log)}
+function vote(y,vite){if(anim||di>=DK.length)return;const c=$('stack').querySelector('[data-top]');if(y)pick.push(DK[di].k);anim=1;$('stack').querySelectorAll('.card:not([data-top])').forEach(x=>x.style.setProperty('--z',Math.max(0,x.style.getPropertyValue('--z')-1)));c.style.setProperty('--o',1);c.classList.add(y?'oui':'non');setTimeout(()=>{anim=0;di++;if(di>=DK.length)rythme();else cards()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:300)}
+// Dernière question, après les envies : le rythme des journées, puis ce qui change le choix des lieux
+// n : visites par jour constatées en moyenne pour ce rythme, soirée non comprise
+const RYTHMES=[[2,'Tranquille',3],[3,'Équilibré',4],[4,'À fond',5]],PLUS=[['eco','Petit budget','Les visites gratuites d’abord.'],['acc','Poussette ou fauteuil','Moins de marche et d’escaliers.']];
+function rythme(){const p=PD;if(!p)return;di=DK.length;$('et').textContent='À quel rythme ?';$('es').textContent='Dernière question, tout se change après.';
+ put('rfr',RYTHMES.map(([v,n,k])=>h`<label><input type="radio" name="ry" value="${v}" ${v===+p.f.pace?h`checked`:''}><span><b>${n}</b><small>Environ ${k} visites par jour</small><i aria-hidden="true">${Array.from({length:k},()=>h`<u></u>`)}</i></span></label>`));
+ put('rfp',PLUS.map(([k,n,t])=>h`<label><input type="checkbox" name="${k}" ${(k==='eco'?p.f.bud===0:p.f.acc)?h`checked`:''}><span><b>${n}</b><small>${t}</small><i aria-hidden="true"></i></span></label>`));
+ $('envies').classList.add('fin');$('rf').hidden=false;$('et').tabIndex=-1;$('et').focus({preventScroll:true});scrollTo({top:0,behavior:'instant'});entre($('rf').querySelectorAll('label'),{pas:45})}
+$('rf').onsubmit=e=>{e.preventDefault();const p=PD,f=$('rf').elements;if(!p)return;Object.assign(p.f,{pace:+f.ry.value,bud:f.eco.checked?0:1,acc:f.acc.checked?1:0});if(pick.length)p.f.tags=pick;compose(p.log)};
 // À quelle heure on arrive, à quelle heure on repart : la première et la dernière journée en dépendent
 const MODES=[['avion','Avion','avion'],['train','Train','train'],['voiture','Voiture','auto'],['ville','Autre','cap']];
 const DITH={a:{avion:'Heure d’atterrissage',train:'Arrivée du train',voiture:'Arrivée en ville',ville:'Début du séjour'},d:{avion:'Heure de décollage',train:'Départ du train',voiture:'Départ en voiture',ville:'Fin du séjour'}};
@@ -190,12 +195,12 @@ async function compose(log){const p=PD;if(!p)return;p.log=log;const lg=(log||[])
 const GENS=[['solo','en solo'],['amis','entre amis'],['famille','avec des enfants'],['doux','sans se presser'],['fauteuil','en fauteuil'],['couple','en couple']];
 const REGLES={solo:'Les balades et les coins à explorer seul passent devant.',couple:'Les plus beaux points de vue passent devant.',amis:'Les bars, les soirées et les quartiers animés passent devant.',famille:'Les lieux qui plaisent aux enfants passent devant, ceux pour adultes sont écartés.'};
 // Ce que le moteur fait vraiment de ces réglages, en clair
-const promesses=f=>[f.n>1&&'Chaque journée part de ton logement et y revient.',REGLES[f.who],f.acc&&'Moins de marche entre deux étapes, et les lieux pleins d’escaliers sont évités.',f.pace<3?'Deux ou trois visites par jour, pour prendre le temps.':'Quatre ou cinq visites par jour, et du temps libre le midi et le soir.',f.bud===0&&'Les visites chères passent après les gratuites.','Les lieux fermés à tes dates sont écartés.'].filter(Boolean).slice(0,5);
+const promesses=f=>[f.n>1&&'Chaque journée part de ton logement et y revient.',REGLES[f.who],'Il reste du temps libre le midi et le soir, pour manger où tu veux.','Les lieux fermés à tes dates sont écartés.'].filter(Boolean).slice(0,5);
 let SM=null;
 const SM_=()=>PD?.f.n<2?'#horaires':'#dormir';
 const finSM=()=>{if(!SM)return;SM=null;dep=$('smb').lastElementChild;location.replace(SM_())};$('smx').onclick=finSM;
 async function surMesure(){const p=PD,f=p.f,v=p.id&&VILLES[p.id];if(calm()){location.hash=SM_();return}chargeML().then(()=>bloc(p.id||'w-'+p.m.id)).catch(()=>{});
- const j=SM=Symbol(),ici=()=>SM===j&&PD===p,moi=f.acc&&f.who!=='famille'?'fauteuil':f.who,liste=[...GENS.filter(g=>g[0]!==moi),GENS.find(g=>g[0]===moi)],K=liste.length,fd=(v?ph(p.id+'-g')||ph(p.id):p.m&&ph('w-'+p.m.id))||'fin';
+ const j=SM=Symbol(),ici=()=>SM===j&&PD===p,moi=f.who,liste=[...GENS.filter(g=>g[0]!==moi),GENS.find(g=>g[0]===moi)],K=liste.length,fd=(v?ph(p.id+'-g')||ph(p.id):p.m&&ph('w-'+p.m.id))||'fin';
  $('smf').src=photo(fd);$('smv').textContent=p.name;$('sma').textContent=' '+(QUI[f.who]||'').toLowerCase();put('smw',liste.map(g=>h`<span>${g[1]}</span>`));put('smb',liste.map(g=>img('g-'+g[0],{lazy:false})));put('sml',promesses(f).map(t=>h`<li>${t}</li>`));$('sml').className='';
  const A=[$('smw'),$('smb')];A.forEach(e=>{e.getAnimations().forEach(a=>a.cancel());e.style.transform='none'});const I=[...$('smb').children];
  const pret=Promise.race([Promise.all(I.map(i=>i.decode().catch(()=>{}))),pause(1200)]);location.hash='sur-mesure';await pret;await pause(620);if(!ici())return;
@@ -526,7 +531,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(x.sejour){const q=VSEJ[x.sejour];if(!q)return;b.disabled=true;dep=b.closest('article').querySelector('img');try{const t=await create(q.l.city,q.f);save(t);dep=null;montage('Ce séjour est à toi. Tout se modifie.')}catch(z){toast(z.msg||'Ce séjour n’a pas pu être créé.')}finally{b.disabled=false}return}
  if(x.reprendre){leg=day=0;try{await openTrip(ALL[x.reprendre]);auJour();location.hash='planning'}catch(q){toast(q.msg||'Ce voyage n’a pas pu être ouvert.')}return}
  if(i==='plustard')return suite([]);if(x.quart&&PD&&(BR||PD.v))return suite([enQuartier(x.quart,(PD.id?VILLES[PD.id]:PD.v).h[x.quart])]);
- if(i==='yes')return vote(1);if(i==='no')return vote(0);if(i==='skip')return finish();
+ if(i==='yes')return vote(1);if(i==='no')return vote(0);if(i==='skip')return rythme();
  if(i==='stop'){PD?.ctl?.abort();const lg=PD?.leg;PD=null;return location.hash=lg?'planning':'accueil'}if(i==='again'&&PD){launch(PD);return compose(PD.log)}
  if(x.open){dep=b.closest('article').querySelector('img');try{leg=day=0;await openTrip(ALL[x.open]);auJour();store();location.hash='planning'}catch(q){toast(q.msg||'Ce voyage n’a pas pu être ouvert.')}return}
  if(x.dup){const t=plain(ALL[x.dup]||TR);t.id=newId();t.nom+=' (copie)';t.part=false;t.exp={};if(t.legs.some(l=>l.plus))t.legs.forEach(l=>{if(l.plus)l.city=l.base+'~'+t.id});save(t);if(view==='magazine'){leg=day=0;await openTrip(t);location.hash='planning';return toast('Copié dans tes voyages. Change les dates dans Réglages.')}voyages();return toast('Voyage dupliqué')}
@@ -575,7 +580,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(x.pday){pday=x.pday;return $('pf').click()}
  if(x.px){const id=x.px;return change('Photo retirée du carnet',()=>{TR.photos=TR.photos.filter(p=>p.id!==id)})}});
 $('latef').onsubmit=e=>{e.preventDefault();const l=L(),id=$('lp').value;if(!id)return;let r;const n=+$('lm').value;$('latef').hidden=true;change('Journée recalée',()=>{r=retard(l,day,id,n)});toast(r.out.length?`Journée recalée, sans : ${r.out.map(x=>C.B[x].n).join(', ')}`:'Journée recalée, tout tient encore',true)};
-$('go').onsubmit=e=>{e.preventDefault();Volets.ferme();if(tel()&&!$('where').value.trim())return Assist.ouvre(1);begin($('where').value,defF({start:$('when').value,n:+$('long').value,...profil()}))};
+$('go').onsubmit=e=>{e.preventDefault();Volets.ferme();if(tel()&&!$('where').value.trim())return Assist.ouvre(1);begin($('where').value,defF({start:$('when').value,n:+$('long').value,who:$('with').value}))};
 
 // --- Navigation
 const HOME=['accueil','destinations','ou-partir','fonctionnement','questions',''];
