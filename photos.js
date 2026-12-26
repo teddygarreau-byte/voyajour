@@ -197,7 +197,7 @@ const PH={"fin":{"t":"Hamnøya, Toppøya, Olenilsøya and other islands of Reine
 "ny-dumbo":{"t":"Dumbo street, NYC","by":"valor kopeny","lic":"CC0","page":"https://commons.wikimedia.org/wiki/File:Dumbo_street,_NYC.jpg"},
 "ny-broad":{"t":"Shubert Alley 2024 jeh","by":"Jim.henderson","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Shubert_Alley_2024_jeh.jpg"},
 "ny-bridge":{"t":"2024-11-17-Brooklyn Bridge-0457","by":"Superbass","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:2024-11-17-Brooklyn_Bridge-0457.jpg"},
-"mayf":{"t":"Meat pie and mashed potatoes at a pub in Dublin","by":"Grendelkhan","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Meat_pie_and_mashed_potatoes_at_a_pub_in_Dublin.jpg","file":"pubfood"},
+"mayf":{"t":"The Mayflower pub Rotherhithe 2025-05-01","by":"Matt Brown","lic":"CC BY 2.0","page":"https://commons.wikimedia.org/wiki/File:The_Mayflower_pub_Rotherhithe_2025-05-01.jpg"},
 "vacafe":{"t":"Ceramic Staircase, V&A - 2025-05-15","by":"Matt Brown","lic":"CC BY 2.0","page":"https://commons.wikimedia.org/wiki/File:Ceramic_Staircase,_V%26A_-_2025-05-15.jpg","file":"va"},
 "paris-g":{"t":"La Tour Eiffel vue de la Tour Saint-Jacques, Paris août 2014 (2)","by":"Yann Caradec from Paris, France","lic":"CC BY-SA 2.0","page":"https://commons.wikimedia.org/wiki/File:La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques,_Paris_ao%C3%BBt_2014_(2).jpg","file":"paris-g"},
 "rome-g":{"t":"Colosseo 2020","by":"FeaturedPics","lic":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg","file":"rome-g"},

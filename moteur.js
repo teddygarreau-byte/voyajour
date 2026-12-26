@@ -36,7 +36,9 @@ function ville(id,o){const c={...o,id};c.p=o.p.map(place);const vus=typeof RESEA
 let C=null; // ville active
 const use=L=>(C=VILLES[L.city],L);
 const inSeason=(s,iso)=>{const m=iso.slice(5);return s[0]<=s[1]?m>=s[0]&&m<=s[1]:m>=s[0]||m<=s[1]};
-function hours(L,p,iso){const v=L.ver?.[p.id]?.[iso];if(v!==undefined)return v&&v.length===2?v:0;
+// Plus de place à ces dates : noté par le voyageur (L.plein), ou relevé d'avance pour le lieu (p.plein). 0 = il reste des places.
+const complet=(L,p,iso)=>{const q=L.plein&&p.id in L.plein?L.plein[p.id]:p.plein;return!!q&&iso>=q[0]&&iso<=q[1]};
+function hours(L,p,iso){if(complet(L,p,iso))return 0;const v=L.ver?.[p.id]?.[iso];if(v!==undefined)return v&&v.length===2?v:0;
  if(p.hrs)return p.hrs(iso);if(p.sai&&!inSeason(p.sai,iso))return 0;if(p.m&&C.fer.includes(iso.slice(5)))return 0;if(FETES.has(p.id)&&C.fer.includes(iso.slice(5))&&(iso.slice(5)!=='05-01'||/France|Portugal/.test(C.pays)))return 0;const h=p.hh;return h.off.includes(dow(iso))?0:[h.a,h.b]}
 const sure=(L,p,iso)=>!!(L.ver?.[p.id]?.[iso]!==undefined||p.sure?.(iso));
 // Lever et coucher du soleil, en heure locale
@@ -126,7 +128,7 @@ function repartir(L){const n=+L.f.n,libres=L.days.map((d,i)=>i).filter(i=>i&&i<n
  const stock=C.p.filter(p=>!p.exc&&p.k!=='e'&&score(L,p,0)>0&&L.days.some((_,i)=>hours(L,p,date(L,i)))).length,j=L.days.map((d,i)=>{const{a,b}=bounds(L,i);return d.ids.some(x=>C.B[x]?.exc)?0:Math.max(.2,Math.min(1,(Math.min(b,18)-a)/8))}),tot=j.reduce((a,b)=>a+b,0)*L.f.pace*1.12;
  return j.map(x=>stock>=tot?9:Math.max(1,Math.round(stock/tot*L.f.pace*x)))}
 // Crée l’étape d’un voyage dans une ville ; garde les lieux bloqués si on repart d’un ancien planning.
-function make(city,f,old){const L=use({city,f:{...f},days:[],ver:old?.ver||{},log:old?.log||[]});
+function make(city,f,old){const L=use({city,f:{...f},days:[],ver:old?.ver||{},log:old?.log||[],plein:old?.plein||{}});
  L.days=Array.from({length:f.n},(_,i)=>{const o=old?.days&&old.city===city?old.days[diffD(old.f.start,addD(f.start,i))]:null,K=o?.lock||[];return{ids:o?o.ids.filter(x=>K.includes(x)):[],eve:o&&K.includes(o.eve)?o.eve:null,rain:false,lock:K}});
  const Q=repartir(L),nb=L.days.map((_,i)=>C.P.filter(p=>hours(L,p,date(L,i))).length);[...L.days.keys()].sort((x,y)=>nb[x]-nb[y]).forEach(i=>fill(L,i,Q[i]));if(f.n>3)egaliser(L);if(f.n>1)echanger(L);boucher(L);return L}
 // Le quartier où l’on passe le plus de temps dans une journée

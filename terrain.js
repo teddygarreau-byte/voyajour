@@ -58,6 +58,12 @@ function autreIdee(l,k,tour){const d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B
 function remplace(k){const l=L(),d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id];if(!a)return false;if(d.lock?.includes(id)){toast('Étape bloquée. Débloque-la pour la changer.');return false}
  let x=autreIdee(l,k),tour=0;if(!x&&d.no?.length){x=autreIdee(l,k,1);tour=1}if(!x){toast('Rien d’autre ne tient à cette heure-là.');return false}
  change(`${x.p.n} remplace ${a.n}${x.loin?', un peu plus loin':''}`,()=>{l.days[day]={...x.o,no:tour?[id]:[...new Set([...(d.no||[]),id])]}});return x.p.id}
+// Plus de place : le lieu quitte les dates du voyage, et une autre idée prend son créneau
+function plusDePlace(id){const l=L(),p=C.B[id];if(!p)return;const j0=day,L2=[],noms=[],pris=[];
+ l.days.forEach((d,i)=>{const k=d.eve===id?'e':d.ids.indexOf(id);if(k===-1)return;day=i;const x=autreIdee(l,k)||autreIdee(l,k,1),ok=x&&!pris.includes(x.p.id);if(ok){noms.push(x.p.n);pris.push(x.p.id)}
+  const o=ok?x.o:k==='e'?{...d,eve:null}:{...d,ids:d.ids.filter(y=>y!==id)};L2.push([i,{...o,late:null,lock:(d.lock||[]).filter(y=>y!==id)}])});day=j0;
+ change(noms.length?`${p.n} : complet. ${noms.join(' et ')} à la place`:L2.length?`${p.n} : complet, retiré de ton planning`:`${p.n} : complet, plus proposé à ces dates`,()=>{(l.plein??={})[id]=[l.f.start,date(l,l.f.n-1)];for(const[i,o]of L2)l.days[i]=o;TR.done=TR.done.filter(y=>y!=='b-'+id)})}
+function encorePlace(id){const l=L();change(`${C.B[id].n} : de nouveau proposé`,()=>{(l.plein??={})[id]=0})}
 // Le geste : l'étape suit le doigt, puis laisse la place
 let GL=null;
 const finGl=()=>{const g=GL;GL=null;if(!g)return;g.li.classList.remove('gliss','pret');g.bl.style.transform='';};
