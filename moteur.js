@@ -1,6 +1,6 @@
 // Moteur de planning : aucune dépendance à la page, testable seul avec Node.
 const VILLES={};
-const T={classique:'Grands classiques',reseau:'Vu sur les réseaux',musee:'Musées',noel:'Magie de Noël',food:'Halles et saveurs',shop:'Marchés et shopping',vue:'Belles vues',balade:'Balades',pub:'Bars et soirées',potter:'Harry Potter',secret:'Hors des sentiers battus'};
+const T={classique:'Grands classiques',reseau:'Vu sur les réseaux',musee:'Musées',noel:'Magie de Noël',food:'Halles et saveurs',shop:'Shopping et marchés',vue:'Belles vues',balade:'Balades',pub:'Bars et soirées',potter:'Harry Potter',secret:'Hors des sentiers battus'};
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const dt=iso=>{const[a,m,j]=iso.split('-').map(Number);return new Date(Date.UTC(a,m-1,j))};
 const isoOf=d=>d.toISOString().slice(0,10);
