@@ -16,7 +16,9 @@ const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'
 
 // --- Villes : fichiers chargés à la demande
 const loads={};
-const loadVille=id=>VILLES[id]?Promise.resolve():loads[id]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=`villes/${id}.js`;s.onload=ok;s.onerror=()=>{delete loads[id];ko({msg:'Cette ville n’a pas pu être chargée. Vérifie ta connexion.'})};document.head.append(s)});
+// Le numéro de version de la page vaut aussi pour les villes : sans lui, le navigateur garde d'anciens horaires
+const VQ=document.querySelector('script[src^="app.js"]')?.getAttribute('src').match(/\?.*/)?.[0]||'';
+const loadVille=id=>VILLES[id]?Promise.resolve():loads[id]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=`villes/${id}.js${VQ}`;s.onload=ok;s.onerror=()=>{delete loads[id];ko({msg:'Cette ville n’a pas pu être chargée. Vérifie ta connexion.'})};document.head.append(s)});
 async function ensure(L){if(L.pack){ville(L.city,L.pack);return}const b=L.base||L.city;await loadVille(b);if(L.plus?.length){const v=VILLES[b];ville(L.city,{...v,p:[...v.p,...L.plus]})}
  L.days.forEach(d=>{d.ids=d.ids.filter(x=>VILLES[L.city].B[x]);if(d.eve&&!VILLES[L.city].B[d.eve])d.eve=null})}
 const match=s=>{const d=trouveDest(s);return d?.pret?d.v||d.k:undefined},monde=s=>{const d=trouveDest(s);return d&&!d.pret?d.m:null};
