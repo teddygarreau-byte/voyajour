@@ -77,7 +77,7 @@ class Plan{
   const pris=new Set(pts.map(p=>p.id));for(const p of o.phares||[])if(!pris.has(p.id))ajoute(`ph-${p.id}-${p.j||''}`,p.p,'phare',`<i></i><img src="${mini(p.id)}" alt=""><b>${p.nom}${p.j?`<small>${p.j}</small>`:''}</b>`,{id:p.id,nom:p.nom+(p.j?', prévu '+p.j:'')},this.pk);
   for(const[k,m]of vieux)if(!garde.has(k))m.m.remove();
   // Cadrage
-  this.args[4]=o;if(!o.garde||neuf||autre)this.cadre(!neuf&&!autre&&!calm()?o.dur||750:0);this.ecarte();
+  this.args[4]=o;if(!o.garde||neuf||autre)this.cadre(!neuf&&!autre&&!calm()?o.dur||750:0);this.ecarte();if(this.moiP)this.moi(this.moiP);
   if(o.anim&&!calm()){this.mk.forEach(m=>m.el.classList.toggle('att',m.el.classList.contains('lit')?false:!garde.has(m.cle)));const n=this.vol,t0=performance.now()+(neuf||autre?250:420),D=o.trace||Math.min(1900,600+pts.length*190);let av=0;const pas=t=>{if(n!==this.vol||!this.map)return;const u=Math.max(0,Math.min(1,(t-t0)/D)),e=u<.5?2*u*u:1-(-2*u+2)**2/2;if(t-av>28||u===1){av=t;this.trace(e)}if(u<1)requestAnimationFrame(pas)};this.trace(0);requestAnimationFrame(pas)}
   else{this.mk.forEach(m=>m.el.classList.remove('att'));this.trace(1)}}
  arr(){this.vol++}
@@ -104,6 +104,10 @@ class Plan{
  relief(){if(!this.map?.getLayer('bati3'))return;this.map.setLayoutProperty('bati3','visibility',this.trois?'visible':'none');this.map.setPaintProperty('bati','fill-opacity',this.trois?.35:['interpolate',['linear'],['zoom'],14,0,14.6,1])}
  enRelief(on){this.trois=on;if(!this.map)return;this.relief();if(!on)return this.cadre(calm()?0:900);const p=this.args?.[2]?.find(p=>p.n)?.p;this.map.easeTo({pitch:55,bearing:-18,...(this.map.getZoom()<14.6&&this.id!=='islande'?{zoom:15.2,...(p?{center:[p[1],p[0]]}:{})}:{}),duration:calm()?0:1400})}
  zoom(f){if(this.map)this.map.easeTo({zoom:this.map.getZoom()+Math.log2(f)*1.4,duration:calm()?0:320});else this.repli?.zoom(f)}
+ // Le point « où je suis ». vers : la prochaine étape, à garder dans le cadre avec lui.
+ moi(p,vers){this.moiP=p;if(!this.map)return this.repli?.moi(p);if(!p){this.mm?.remove();this.mm=null;return}
+  if(!this.mm){const e=document.createElement('div');e.className='pin moi_';e.setAttribute('role','img');e.setAttribute('aria-label','Tu es ici');e.innerHTML='<span></span>';this.mm=new this.g.Marker({element:e}).setLngLat([p[1],p[0]]).addTo(this.map)}else this.mm.setLngLat([p[1],p[0]]);
+  if(vers){const B=new this.g.LngLatBounds();[p,vers].forEach(q=>B.extend([q[1],q[0]]));const w=this.el.clientWidth,k=this.el.clientHeight;this.map.fitBounds(B,{padding:{top:Math.min(90,k*.2),bottom:Math.min(130,k*.28),left:Math.min(64,w*.16),right:Math.min(72,w*.18)},maxZoom:16,duration:calm()?0:900})}}
  survol(id){if(!this.map)return this.repli?.survol(id);[...this.mk,...this.pk].forEach(m=>m.el.classList.toggle('vise',!!id&&m.el.dataset.pid===id))}
  set pick(f){this.pick_=f;if(this.repli)this.repli.pick=f;if(this.map)this.map.getCanvas().style.cursor=f?'crosshair':''}
  get pick(){return this.pick_}

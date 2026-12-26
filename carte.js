@@ -28,6 +28,7 @@ class Carte{
   if(anim&&!calm()){const B={k:this.k,x:this.x,y:this.y},ce=v=>[(this.w/2-v.x)/v.k,(this.h/2-v.y)/v.k],a=ce(A),b=ce(B),t0=performance.now();this.k=A.k;this.x=A.x;this.y=A.y;this.tw=t=>{const u=Math.min(1,Math.max(0,(t-t0)/620)),e=u<.5?4*u**3:1-(-2*u+2)**3/2;this.k=A.k*(B.k/A.k)**e;this.x=this.w/2-(a[0]+(b[0]-a[0])*e)*this.k;this.y=this.h/2-(a[1]+(b[1]-a[1])*e)*this.k;if(u===1)this.tw=null}}this.draw()}
  zoom(f,cx=this.w/2,cy=this.h/2){this.tw=null;const k=Math.min(6,Math.max(.04,this.k*f));f=k/this.k;this.x=cx-(cx-this.x)*f;this.y=cy-(cy-this.y)*f;this.k=k;this.draw()}
  draw(){if(this.raf)return;this.raf=requestAnimationFrame(t=>{this.raf=0;this.tw?.(t);if(this.prog<1){const u=Math.min(1,Math.max(0,(t-this.t0)/this.dur));this.prog=u}this.paint();if(this.tw||this.prog<1)this.draw()})}
+ moi(p){this.moiP=p;this.draw()}
  survol(id){if(this.hl!==id){this.hl=id;this.draw()}}
  col(v){this.probe.hidden=false;this.probe.style.cssText='position:absolute;width:0;height:0;color:var('+v+')';const c=getComputedStyle(this.probe).color;return c}
  // Le fond est gardé en image tant que la vue ne bouge pas : seuls le tracé et les points sont redessinés.
@@ -49,4 +50,5 @@ class Carte{
    if(P.length&&H.length&&this.prog>.98){ligne([H[0],P[0]],2,ink,[2,6]);ligne([P.at(-1),H.at(-1)],2,ink,[2,6])}
    if(a.length>1){ligne(a,8,paper);ligne(a,4,red)}}
   c.textAlign='center';c.textBaseline='middle';for(const p of P.toSorted((a,b)=>(a.id===this.hl)-(b.id===this.hl))){if(!p.v||p.lit)continue;const on=p.id&&p.id===this.hl,s=(p.v<1?p.v*(1+.35*Math.sin(p.v*Math.PI)):1)*(on?1.28:1);c.save();c.translate(p.x,p.y);c.scale(s,s);c.beginPath();c.arc(0,0,p.n?14:7,0,7);c.fillStyle=p.n?(on?ink:red):paper;c.fill();c.strokeStyle=p.n?paper:ink;c.lineWidth=3;c.stroke();if(p.n){c.fillStyle=paper;c.font=F;c.fillText(p.n,0,1)}c.restore()}
-  for(const p of H){c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-15,-15,30,30,9);c.fillStyle=ink;c.fill();c.strokeStyle=paper;c.lineWidth=3;c.stroke();c.translate(-9,-9);c.scale(.75,.75);c.lineWidth=2.4;c.strokeStyle=paper;c.lineCap='round';c.lineJoin='round';c.stroke(LIT);c.restore()}}}
+  for(const p of H){c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-15,-15,30,30,9);c.fillStyle=ink;c.fill();c.strokeStyle=paper;c.lineWidth=3;c.stroke();c.translate(-9,-9);c.scale(.75,.75);c.lineWidth=2.4;c.strokeStyle=paper;c.lineCap='round';c.lineJoin='round';c.stroke(LIT);c.restore()}
+  if(this.moiP){const p=at(this.moiP);c.beginPath();c.arc(p.x,p.y,9,0,7);c.fillStyle='#1f6feb';c.fill();c.lineWidth=3.5;c.strokeStyle='#fff';c.stroke()}}}
