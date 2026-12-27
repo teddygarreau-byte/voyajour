@@ -10,7 +10,7 @@ function remetW(){const b=litB(),w=b?.w;if(!w||!w[0]||!QUI[w[3]])return;$('where
 // On rouvre la création là où elle en était. Rend false s'il n'y a rien à reprendre.
 async function repriseB(){const b=litB(),p=b?.p;if(!p)return false;try{const id=p.id,w=match(b.w[0])===id&&QUI[b.w[3]]?{start:b.w[1],n:b.w[2],who:b.w[3]}:{};await loadVille(id);PD={id,name:VILLES[id].n,f:times({...defF(),flou:0,...p.f,...w},id,p.log),log:p.log,votes:p.votes||{}};deck();di=Math.min(+p.di||0,DK.length);if(p.fin)rythme(1);else cards();return PD.f.start>=today()}catch{PD=null;return false}}
 // On change une date ou un voyageur sans changer de ville : le logement, les horaires et les envies déjà donnés restent
-function reprendChoix(p,av){if(!av||!p.id||av.id!==p.id||av.leg)return false;const g=av.f;p.log=av.log;p.votes=av.votes;for(const k of['pace','bud','acc'])p.f[k]=g[k];if(!g.flou){for(const k of['arrM','arrT','depM','depT','aA','aD'])p.f[k]=g[k];delete p.f.flou}p.f=times(p.f,p.id,p.log);return true}
+function reprendChoix(p,av){if(!av||!p.id||av.id!==p.id||av.leg)return false;const g=av.f;p.log=av.log;p.votes=av.votes;for(const k of['pace','bud','acc'])p.f[k]=g[k];if(!g.flou){for(const k of['arrM','arrT','depM','depT','aA','aD','sac','ci'])p.f[k]=g[k];delete p.f.flou}p.f=times(p.f,p.id,p.log);return true}
 let ROUV=0,avR=0;
 function retourPas(){const p=PD;if(!p)return location.hash='accueil';
  if(view==='envies'){if(anim)return;if(!$('rf').hidden){di=Math.min(avR,DK.length-1);titresE();cards();garde();return entre([$('stack')],{dx:-34,pas:0,duration:300})}if(di>0){di--;cards();garde();return entre([$('stack')],{dx:-34,pas:0,duration:300})}return location.hash='horaires'}

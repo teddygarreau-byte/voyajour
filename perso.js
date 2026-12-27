@@ -34,14 +34,14 @@ async function noteMoi(){const l=L(),t=TR,m=MOI,n=str($('mon').value,60),iso=$('
  if(q&&!lieu){const av=b.textContent;b.disabled=true;b.textContent='On cherche l’adresse...';
   try{const y=await trouveLogis(base(l),ctxL(l),q);if(TR!==t||MOI!==m||!$('dmoi').open)return;if(y?.choix){dit('Il y en a plusieurs. Choisis le bon dans la liste.');return MQ?.propose(y.choix)}if(!y||km(y.p,C.c)>(C.car?400:80)){dit('On ne trouve pas cet endroit. Essaie avec la rue ou la station, ou laisse vide.');return $('moa').focus()}lieu={q,p:y.p,adr:[y.n,y.adr].filter(Boolean).join(', '),ap:y.ap||''}}
   catch(z){return dit((z.msg||'La recherche d’adresse ne répond pas.')+' Tu peux laisser vide et la préciser plus tard.')}finally{b.disabled=false;b.textContent=av}}
- use(l);const j=l.days.findIndex((_,i)=>date(l,i)===iso),B=bounds(l,j);if(h_<B.a-.01||h_>B.b+(j<l.f.n-1?4:0)-.25)return dit(j&&j<l.f.n-1?'Choisis une heure dans la journée.':!j&&h_<B.a?`Ce jour-là, tu n’es en ville qu’à partir de ${fmt(B.a)}.`:`Ce jour-là, tu quittes la ville vers ${fmt(B.b)}.`);
+ use(l);const j=l.days.findIndex((_,i)=>date(l,i)===iso),B=bounds(l,j);if(!j)B.a=l.f.arr;if(h_<B.a-.01||h_>B.b+(j<l.f.n-1?4:0)-.25)return dit(j&&j<l.f.n-1?'Choisis une heure dans la journée.':!j&&h_<B.a?`Ce jour-là, tu n’es en ville qu’à partir de ${fmt(B.a)}.`:`Ce jour-là, tu quittes la ville vers ${fmt(B.b)}.`);
  const p=lieu?.p||litDu(l,j),id=m.id||'moi-'+newId().slice(1),x={id,n,z:zoneDe(p),p,d,c:0,w:4,t:[],hh:{a:0,b:30,off:[]},x:'',u:'',k:'b',man:1,moi:1,adr:lieu?.adr||'',...(lieu?.ap?{ap:lieu.ap}:{}),...(mange?h_>=16?{eat:1}:{mid:1}:{})};let r;$('dmoi').close();
  change('',()=>{BILAN=null;poseLieu(l,x);r=caleBillet(l,id,iso,h_);day=r.j;const Q=r.partis.map(([x,i])=>({id:x,j:i}));if(Q.length||!r.ok)BILAN={t:TR.id,g:leg,b:{id,iso,h:h_,ok:r.ok,q:Q}}});
  toast(`${n}, ${lab(iso)} à ${fmt(h_)}`,true);$('tl').querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})}
 document.addEventListener('submit',e=>{if(e.target.id!=='mof')return;e.preventDefault();noteMoi()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-perso],[data-xmoi],[data-fait]');if(!a||!TR)return;const x=a.dataset;
  if('perso'in x)return x.perso?ficheMoi(x.perso):ficheMoi(null,x.t?+x.t:undefined);
- if(x.xmoi){$('dmoi').close();const l=L();return change('Étape retirée',()=>{BILAN=null;l.days.forEach(d=>{d.ids=d.ids.filter(y=>y!==x.xmoi);if(d.eve===x.xmoi)d.eve=null});netPerso(l)})}
+ if(x.xmoi){$('dmoi').close();const l=L();return change('Étape retirée',()=>{BILAN=null;l.days.forEach(d=>{d.ids=d.ids.filter(y=>y!==x.xmoi);if(d.eve===x.xmoi)d.eve=null});netPerso(l);if(valise(l)?.t>l.f.arr+.01)caleArrivee(l)})}
  change(x.dit||'C’est noté',()=>{TR.done=[...new Set([...TR.done,x.fait])]})});
 
 // --- L'autorisation d'entrée : elle reste en haut du planning tant qu'elle n'est pas cochée, car sans elle on ne part pas

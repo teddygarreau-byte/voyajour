@@ -64,7 +64,16 @@ const spot=f=>Array.isArray(f.hotel)?f.hotel:C.h[f.hotel]?.[1]||(C.car?Object.va
 // Logement : L.log = [{n, p, q, du, nb, ...}], du = première nuit (0 = nuit du premier jour), nb = nombre de nuits.
 const nuit=(L,i)=>(L.log||[]).find(x=>x.p&&i>=x.du&&i<x.du+x.nb)||null;
 const dodo=(L,i)=>nuit(L,i)?.p||spot(L.f);
-const bounds=(L,i)=>({a:i===0?L.f.arr:(+L.f.pace===4?9:+L.f.pace===3?9.5:10),b:i===L.f.n-1?L.f.dep:C.late?25.5:24.75});
+// L'heure des clés : celle du logement, sinon celle donnée à la création
+const heureCles=(L,x)=>x.ci||!x.du&&L.f.ci||'15:00';
+// Quand a-t-on les mains libres ? 20 min pour déposer à la réception, 30 min pour une consigne ou pour prendre les clés et poser ses affaires.
+const tSac=(m,a,ci)=>m==='g'?up(a+1/3):m==='c'?up(a+.5):m==='a'||m==='k'?up(Math.max(a,ci)+.5):a;
+// Les valises du premier jour. m : ce qu'on en fait (k = les clés sont prêtes à l'arrivée), t : l'heure où l'on peut sortir, att : l'attente des clés.
+// Un rendez-vous noté avant l'heure des clés oblige à passer par une consigne. En voiture, elles restent dans le coffre.
+function valise(L){const f=L.f,x=f.n>1&&f.arrM!=='voiture'&&!C.car&&nuit(L,0);if(!x)return null;const a=f.arr,ci=hm(heureCles(L,x)),tot=a<ci-.26;let m=f.sac&&f.sac!=='l'&&!tot?'k':f.sac,fixe=null;
+ if(m==='a'&&L.hb){fixe=Object.entries(L.hb).find(([id,q])=>q[0]===f.start&&q[1]>=a&&q[1]<ci+.5&&C.B[id])||null;if(fixe)m='c'}
+ return{x,a,ci,tot,m,fixe,t:tSac(m,a,ci),att:m==='a'?ci-a:0}}
+const bounds=(L,i)=>({a:i===0?valise(L)?.t??L.f.arr:(+L.f.pace===4?9:+L.f.pace===3?9.5:10),b:i===L.f.n-1?L.f.dep:C.late?25.5:24.75});
 const date=(L,i)=>addD(L.f.start,i);
 
 // L'heure notée sur un billet : L.hb = {id:[date, heure]}. C'est elle qui commande, la journée se range autour. 0 = pas d'heure notée ce jour-là.
@@ -76,7 +85,7 @@ const PAUSE={midi:1.25,soir:1.5};
 const ATTENTE=3;
 function run(L,i,dayo,creux=PAUSE.midi){
  const f=L.f,iso=date(L,i),{a,b}=bounds(L,i),out=[],S=sun(C,iso),home=dodo(L,i),from=i?dodo(L,i-1):home,mL=C.late?13.25:12,mD=C.late?20.5:19;
- const q0=C.B[dayo.ids[0]],b0=q0&&rdv(L,q0.id,iso),tt=!i?a:b0?Math.min(a,b0-(q0.exc?q0.tr?.[0]||60:from?travel(from,q0.p,f).m:0)/60):q0?.mo==='tot'?Math.min(a,9):a;const nuit_=i<f.n-1&&[...dayo.ids,dayo.eve].some(x=>C.B[x]?.moi)?5:0;let t=tt,pos=from,ok=true,midi=a>=mL+2||b<mL+1.5,wait=0,mv=0,dep=tt,tard=0;
+ const q0=C.B[dayo.ids[0]],b0=q0&&rdv(L,q0.id,iso),tt=!i?a:b0?Math.min(a,b0-(q0.exc?q0.tr?.[0]||60:from?travel(from,q0.p,f).m:0)/60):q0?.mo==='tot'?Math.min(a,9):a;const nuit_=i<f.n-1&&[...dayo.ids,dayo.eve].some(x=>C.B[x]?.moi)?5:0;let t=tt,pos=from,ok=true,midi=a>=mL+2||!i&&a>=mL+.9&&valise(L)?.att>=1||b<mL+1.5,wait=0,mv=0,dep=tt,tard=0;
  const visit=(p,min=0)=>{const h_=hours(L,p,iso),bi=rdv(L,p.id,iso),h=bi?[bi,Math.max(h_?h_[1]:0,bi+p.d)]:h_,late=dayo.late?.id===p.id?dayo.late.m/60:0,tr=p.exc?{m:p.tr?.[0]||60,h:p.tr?.[1]||C.mv,exc:1}:pos?travel(pos,p.p,f):{m:0},arr=t+tr.m/60+late,vi=min||p.exc||bi?0:viser(p,h,S),st=bi?late?Math.max(arr,bi):bi:up(Math.max(arr,min,h?h[0]:0,p.at||0,p.jour?S.up-.4:0,vi-arr<=ATTENTE?vi:0)),jeu=Math.max(0,st-arr),z=out.at(-1),tot=!out.length&&i>0&&!late;
   // En avance ? On part plus tard du logement, ou on allonge le temps libre juste avant. On n’attend pas devant la porte.
   if(tot){t+=jeu;dep=t}else if(z?.free!==undefined){z.free+=jeu;t+=jeu}else if(jeu>.7){out.push({free:jeu,t});t+=jeu}
@@ -114,6 +123,8 @@ const MANQUE=16;
 function rate(L,i,o,cl){const r=run(L,i,o),{a,b}=bounds(L,i);if(!r.ok)return-1e9;const ps=[...o.ids,o.eve].filter(Boolean).map(x=>C.B[x]),S=sun(C,date(L,i));
  let v=ps.reduce((a,p)=>a+score(L,p,i,cl)+(p.k==='d'?p.d*.9:0),0)-(C.car?r.mv*.04+Math.max(0,r.mv-240)*.06+r.tard*.04:r.mv*(b-a<7?.12:.08)+r.tard*.05)-r.wait*2;
  const P=+L.f.pace;r.out.forEach(e=>{const lim=(TROP[P]||TROP[3])[e.lib]||1.5;if(e.free>lim)v-=(e.free-lim)*2.2;if(e.lib==='soir'&&e.free<1.75)v-=(1.75-e.free)*4;if(e.p?.sun&&e.t<=S.down+.1&&e.t+e.p.d>=S.down-.1)v+=2;if(e.p?.mo){const h=hours(L,e.p,date(L,i));v+=auBon(e.p,e.t,h,S)===false?-MANQUE:1}});if(b<21&&r.end+r.sac/60<b-2)v-=(b-2-r.end-r.sac/60)*1.2;const m=ps.filter(p=>p.m||p.t[0]==='musee').length;if(m>1)v-=(m-1)*4.5;
+ // Un spectacle collé à la dernière visite : pas de temps pour dîner, et on arrive en retard. Autant voir un lieu de moins.
+ const sp=C.B[o.eve];if(sp&&!sp.eat&&b>=21&&o.ids.length){if(!r.out.some(e=>e.lib==='soir'||e.p?.eat))v-=9;if(sp.at&&r.out.find(e=>e.p===sp).t>sp.at+.05)v-=9}
  const g=k=>ps.filter(p=>p.t[0]===k).length;v-=Math.max(0,g('vue')-1)*5+Math.max(0,g('shop')-1)*3+Math.max(0,g('balade')-2)*2.5+Math.max(0,ps.filter(p=>p.t.includes('vue')).length-2)*2.5;
  // Pas d’aller-retour : revenir dans un quartier qu’on vient de quitter coûte cher
  const q=o.ids.map(x=>C.B[x]);if(!C.car)for(let k=2;k<q.length;k++)if(km(q[k-1].p,q[k].p)>1.8&&q.slice(0,k-1).some(z=>km(z.p,q[k].p)<km(z.p,q[k-1].p)*.55))v-=3.5;return v}
@@ -186,7 +197,17 @@ function caleBillet(L,id,iso,t){use(L);const p=C.B[id],j=L.days.findIndex((_,i)=
  const seul=essai([...o.ids,o.eve].reduce((q,x)=>x&&!mur.has(x)?sans(q,x):q,o));let m=essai(o);while(!m&&seul){const libres=[...o.ids,o.eve].filter(x=>x&&!mur.has(x));if(!libres.length)break;let g=null;for(const x of libres){const c=essai(sans(o,x));if(c&&(!g||c.v>g.c.v))g={x,c}}const x=g?.x||libres.sort((a,b)=>C.B[a].w-C.B[b].w)[0];partis.push(x);o=sans(o,x);m=g?.c||null}
  const ok=!!m,fin=m?.q||(soir&&!o.eve?{...o,eve:id}:(()=>{const h=Object.fromEntries(run(L,j,o).out.filter(e=>e.p).map(e=>[e.p.id,e.t])),k=o.ids.findIndex(x=>h[x]>t);return{...o,ids:o.ids.toSpliced(k<0?o.ids.length:k,0,id)}})());
  L.days[j]={...fin,lock:[...new Set([...(o.lock||[]),id])]};
- return{j,ok,partis:partis.map(x=>{const q=C.B[x];let g=null;if(!q.exc)L.days.forEach((d,i)=>{if(i===j||d.no?.includes(x)||d.ids.some(y=>C.B[y]?.exc)||d.ids.length>+L.f.pace||!hours(L,q,date(L,i)))return;const v0=d.ids.length||d.eve?rate(L,i,d,coeur(d)):0;for(const k of q.k==='e'?['e']:q.k==='b'?['d','e']:['d']){if(k==='e'&&(d.eve||bounds(L,i).b<21))continue;const c=best(L,i,d,[q],coeur(d),k);if(c&&(!g||c.v-v0>g.v))g={v:c.v-v0,i,o:c.o}}});if(g)L.days[g.i]=g.o;return[x,g?g.i:-1]})}}
+ return{j,ok,partis:partis.map(x=>[x,ailleurs(L,x,j)])}}
+// Une étape chassée du jour j : on lui cherche une place un autre jour. Rend ce jour, ou -1.
+function ailleurs(L,x,j){const q=C.B[x];let g=null;if(!q.exc)L.days.forEach((d,i)=>{if(i===j||d.no?.includes(x)||d.ids.some(y=>C.B[y]?.exc)||d.ids.length>+L.f.pace||!hours(L,q,date(L,i)))return;const v0=d.ids.length||d.eve?rate(L,i,d,coeur(d)):0;for(const k of q.k==='e'?['e']:q.k==='b'?['d','e']:['d']){if(k==='e'&&(d.eve||bounds(L,i).b<21))continue;const c=best(L,i,d,[q],coeur(d),k);if(c&&(!g||c.v-v0>g.v))g={v:c.v-v0,i,o:c.o}}});if(g)L.days[g.i]=g.o;return g?g.i:-1}
+// L'heure où l'on peut sortir le premier jour a changé. Si tout ne tient plus, on garde la meilleure combinaison et le reste part vers un autre jour.
+// Plus d'une heure de gagnée, ou une journée qui se retrouve vide : on complète.
+function caleArrivee(L,gain=0){use(L);const d0={...L.days[0],late:null},mur=new Set([...(d0.lock||[]),...[...d0.ids,d0.eve].filter(x=>x&&(C.B[x].moi||estPris(C.B[x])))]),ordre=d0.ids.filter(x=>d0.lock?.includes(x)&&!rdv(L,x,date(L,0))),
+  range=o=>{let m=null;for(const ids of o.ids.length<5||o.ids.length===d0.ids.length&&o.ids.length<7?perms(o.ids):[o.ids]){if(ordre.some((x,k)=>k&&ids.indexOf(x)<ids.indexOf(ordre[k-1])))continue;const q={...o,ids},v=rate(L,0,q,coeur(q));if(v>-1e8&&(!m||v>m.v))m={q,v}}return m};
+ let m=range(d0);if(!m){const libres=[...d0.ids,d0.eve].filter(x=>x&&!mur.has(x));for(let k=1;k<2**libres.length;k++){const non=new Set(libres.filter((_,i)=>k>>i&1)),c=range({...d0,ids:d0.ids.filter(x=>!non.has(x)),eve:non.has(d0.eve)?null:d0.eve});if(c){c.v-=non.size*2;if(!m||c.v>m.v)m=c}}}
+ if(m)L.days[0]=m.q;const d=L.days[0],reste=new Set([...d.ids,d.eve]),partis=[...d0.ids,d0.eve].filter(x=>x&&!reste.has(x));
+ if((gain>1||gain<0&&!d.ids.length)&&!d.ids.some(x=>C.B[x]?.exc)){L.days[0]={...d,lock:[...d.ids,d.eve].filter(Boolean),no:[...(d.no||[]),...partis]};fill(L,0);L.days[0]={...L.days[0],lock:d.lock,...(d.no?{no:d.no}:{no:[]})}}
+ return partis.map(x=>[x,ailleurs(L,x,0)])}
 // Remet un lieu à son bon moment : ailleurs dans la journée d'abord, sinon un autre jour. Rend le jour choisi, ou -1.
 function caler(L,i,id){use(L);const p=C.B[id],bien=(j,o)=>{const r=run(L,j,o),e=r.out.find(e=>e.p?.id===id);return r.ok&&e&&auBon(p,e.t,hours(L,p,date(L,j)),sun(C,date(L,j)))!==false};
  const pl=(j,o)=>{const l=Array.from({length:o.ids.length+1},(_,k)=>({...o,ids:o.ids.toSpliced(k,0,id)}));if(!o.eve&&(p.k==='b'||soirable(p,sun(C,date(L,j)))))l.push({...o,eve:id});if(o.ids.length<6)l.push(...perms([...o.ids,id]).map(ids=>({...o,ids})));return l.filter(q=>(o.lock||[]).filter(x=>o.ids.includes(x)).every(x=>q.ids.indexOf(x)>=0)&&bien(j,q)).map(q=>({q,j,v:rate(L,j,q,coeur(q))})).sort((a,b)=>b.v-a.v)[0]};

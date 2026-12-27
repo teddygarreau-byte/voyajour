@@ -373,3 +373,24 @@ body[data-vue=dormir] footer,body[data-vue=horaires] footer,body[data-vue=envies
 @media(min-width:761px){#dmoi,#dheure{width:min(620px,100vw);height:max-content;max-height:86dvh;margin:auto;border-radius:30px;padding:28px 32px 30px}}
 @media(max-width:360px){.crh .pas{font-size:13px}.crh>div{gap:10px}}
 #grid .perso .pic{aspect-ratio:4/5;display:grid;place-items:center;background:var(--nuit);color:#fff;padding:0}#grid .perso .pic b{font:400 clamp(24px,7vw,34px)/1 var(--titre)}
+
+/* Les valises du premier jour */
+.sacs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.sacs label{position:relative;cursor:pointer}
+.sacs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sacs button,.sacs label span{display:block;width:100%;height:100%;min-height:64px;padding:11px 14px;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;line-height:1.3;transition:background-color var(--v),color var(--v),border-color var(--v)}
+.sacs label span{border-color:var(--encre);background:none}
+.sacs b{display:block;font-size:16px}
+.sacs small{display:block;margin-top:2px;font-size:15px;font-weight:400;color:var(--soft)}
+.sacs [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sacs :checked+span{background:var(--encre);color:#fff}
+.sacs [aria-pressed=true] small,.sacs :checked+span small{color:inherit}
+.sacs :focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
+@media(hover:hover){.sacs button:hover{border-color:var(--ink)}.sacs label:hover input:not(:checked)+span{background:#ffffff73}}
+.sm .vt_{margin-top:10px}
+.sm .meta .lnk,.sm .meta a{white-space:nowrap}
+.hv{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.hv[hidden]{display:none}
+.hv .aer{margin:0}.hv .lb{min-height:0;margin-top:20px;font-size:17px;color:var(--ink)}
+.hh .hv input[type=time]{height:56px;font:600 24px/1 "Schibsted Grotesk",system-ui,sans-serif;letter-spacing:0;border-bottom-width:2px}
+.hh .hv p{min-height:0}
+@media(max-width:640px){.sm .sacs{margin-left:-122px}}
