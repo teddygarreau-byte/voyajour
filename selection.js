@@ -37,7 +37,8 @@ function organiser(L,ids,fixe=new Set(),ms=900){use(L);const n=L.days.length,P=+
 // plus : lieux à faire entrer en même temps. Rend {min, vois, mis} (minutes de trajet gagnées, voisins réunis, lieux ajoutés), ou null si on ne touche à rien.
 function grouper(L,fixe=new Set(),plus=[],ms=900){use(L);if(L.days.length<2)return null;const ids=[...placesOf(L),...plus],J=jumeaux(ids),note=l=>{const r=runs(l),v=l.days.reduce((a,d)=>a+d.ids.filter(x=>d.ids.includes(J[x])).length,0);return{mv:r.reduce((a,x)=>a+x.mv,0),v,s:r.reduce((a,x,i)=>a+(x.ok?rate(l,i,l.days[i],coeur(l.days[i])):-60),0)+v*2}},
  Q={...L,days:structuredClone(L.days)},a=note(L),non=organiser(Q,ids,fixe,ms).map(x=>x.id),b=note(Q),mis=plus.filter(x=>!non.includes(x));if(non.some(x=>!plus.includes(x))||(plus.length?!mis.length:b.s<a.s+2))return null;L.days=Q.days;return{min:Math.round((a.mv-b.mv)/5)*5,vois:b.v-a.v,mis}}
-const reserves=l=>new Set(placesOf(l).filter(x=>TR.done.includes('b-'+x)));
+// Un voyage tout neuf n'a encore aucun billet, et ceux du voyage déjà ouvert ne le concernent pas
+const reserves=l=>new Set(TR?.legs.includes(l)?placesOf(l).filter(x=>TR.done.includes('b-'+x)):[]);
 // À la création, sans faire attendre : on regroupe, puis on rebouche les creux que ça a ouverts
 const bienGrouper=l=>{if(grouper(l,reserves(l),[],450)&&!l.days.some(d=>d.rain))boucher(l);return l};
 function regroupe(plus=[]){const l=L(),av=structuredClone(l.days),Q={...l,days:l.days},r=grouper(Q,reserves(l),plus);use(l);
