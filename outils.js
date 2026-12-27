@@ -15,7 +15,7 @@ const DIT={classique:'Les monuments qu\'il faut avoir vus',reseau:'Les lieux que
 class Raw{constructor(s){this.s=s}}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const out=v=>v instanceof Raw?v.s:Array.isArray(v)?v.map(out).join(''):v==null||v===false?'':esc(v);
-const h=(q,...v)=>new Raw(q.reduce((a,s,i)=>a+s+(i<v.length?out(v[i]):''),''));
+const h=(q,...v)=>new Raw(q.reduce((a,s,i)=>a+s+(i<v.length?v[i]===false&&/ aria-(pressed|expanded)="$/.test(s)?'false':out(v[i]):''),''));
 // Typographie française : pas de retour à la ligne avant « : », « ? » ou « ! », seulement dans le texte, jamais dans les balises.
 const apos=s=>s.replace(/([\p{L}\d])(?:'|&#39;)(?=[\p{L}\d«])/gu,'$1\u2019');
 const fine=t=>t.replace(/>([^<>]+)|^([^<>]+)/g,m=>apos(m).replace(/ ([:;?!»])(?=[\s.,]|$)/g,'\u00a0$1').replace(/« /g,'«\u00a0'));

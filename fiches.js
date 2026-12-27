@@ -52,6 +52,7 @@ coal:['Granary Square, la grande place au bord du canal.','Les deux toits qui se
 abbey:['Le coin des poètes et le trône du couronnement.','Le cloître, plus lumineux que la nef.','Pas de visite le dimanche. En semaine, l’office du soir, souvent chanté, est gratuit.'],
 warrooms:['La salle des cartes, avec les punaises encore en place.','Le bureau de Churchill, à travers la vitre.','Les couloirs sont étroits et l’attente longue sans créneau réservé.'],
 kew:['La passerelle dans les arbres, à dix-huit mètres du sol.','La Palm House, reflétée dans son étang.','Le jardin est immense. Entre par Victoria Gate, la plus proche du métro.'],
+nyeh:['Le moment où toute la ville s’allume à minuit.','Cale ton téléphone sur un banc et passe en mode nuit.','Le feu est loin, et les immeubles peuvent en cacher une partie.'],
 heath:['Kenwood House : un Rembrandt et un Vermeer, gratuitement.','Les bancs de Parliament Hill, avec les tours au loin.','Les chemins sont boueux en hiver. Oublie les baskets blanches.'],
 iwm:['Les galeries sur la Shoah. Prends le temps, on en sort secoué.','Les balcons du hall, à la hauteur du Spitfire.','Certaines salles sont dures pour les plus jeunes.'],
 courtauld:['L’Autoportrait à l’oreille bandée de Van Gogh.','L’escalier en spirale, vu d’en bas.','Le musée est petit : une heure suffit.'],

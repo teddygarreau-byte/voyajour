@@ -7,7 +7,7 @@ const QUAND={tot:['temps','Tôt, avant la foule','tôt le matin'],matin:['temps'
 const bonMoment=(l,o,iso)=>o.p.exc?null:auBon(o.p,o.t,hours(l,o.p,iso),sun(C,iso));
 const puceMoment=(l,o,iso)=>{if(bonMoment(l,o,iso)!==true)return'';const[i,t]=QUAND[o.p.mo];return h`<span>${ic(i)}${t||`Coucher du soleil à ${fmt(sun(C,iso).down)}`}</span>`};
 // À contre-moment : on le dit, avec l'heure conseillée et de quoi corriger d'un geste
-function horsMoment(l,o,iso){if(bonMoment(l,o,iso)!==false)return'';const S=sun(C,iso),w=creneau(o.p,hours(l,o.p,iso),S),v=w&&(viser(o.p,hours(l,o.p,iso),S)||w[0]),lk=l.days[day].lock?.includes(o.p.id);
+function horsMoment(l,o,iso){if(rdv(l,o.p.id,iso))return'';if(bonMoment(l,o,iso)!==false)return'';const S=sun(C,iso),w=creneau(o.p,hours(l,o.p,iso),S),v=w&&(viser(o.p,hours(l,o.p,iso),S)||w[0]),lk=l.days[day].lock?.includes(o.p.id);
  return h`<p class="mom">${ic(QUAND[o.p.mo][0])}<span>${w||o.p.mo==='bord'?h`Mieux ${QUAND[o.p.mo][2]}${v?`, vers ${fmt(Math.round(v*6)/6)}`:''}.`:h`Ses horaires ce jour-là ne permettent pas d’y aller ${QUAND[o.p.mo][2]}.`} ${lk?'':h`<button type="button" class="lnk" data-caler="${o.p.id}">Mettre à la bonne heure</button>`}</span></p>`}
 // Toutes les étapes du voyage à contre-moment : [jour, id]
 const contreMoment=l=>runs(l).flatMap((r,i)=>r.out.filter(o=>o.p&&!l.days[i].lock?.includes(o.p.id)&&!l.days[i].tant?.includes(o.p.id)&&bonMoment(l,o,date(l,i))===false).map(o=>[i,o.p.id]));
@@ -41,7 +41,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&Moi.actif(
 // --- J'ai une heure devant moi : ce qui est ouvert tout près pendant un temps libre
 // i : rang du temps libre dans la journée déroulée
 function ideesLibre(l,r,i){const iso=date(l,day),S=sun(C,iso),o=r.out[i],s=situe(TR),ce=s.iso&&s.leg===leg&&s.day===day,now=ce?maintenant(C.tz).t:0,t0=Math.max(o.t,ce&&now<o.t+o.free?now:0),reste=o.t+o.free-t0,av=r.out.slice(0,i).filter(x=>x.p).at(-1)?.p,moi=ce&&Moi.p&&Moi.proche()?Moi.p:null,de=moi||(o.lit===0&&o.lib==='soir'?dodo(l,day):av?.p)||dodo(l,day)||C.c,no=taken(l,-1),d=l.days[day],k0=av?d.ids.indexOf(av.id)+1:0;
- const L2=C.P.filter(p=>!p.exc&&!no.has(p.id)&&!(d.rain&&p.out)&&p.id!=='nye').map(p=>{const tr=travel(de,p.p,l.f),h_=hours(l,p,iso),t=Math.max(t0+tr.m/60,h_?h_[0]:0);if(!h_||tr.m>20||t-t0-tr.m/60>.3||t+Math.min(p.d,.75)>h_[1]||t+p.d-t0>Math.max(reste,.75)+.25||auBon(p,t,h_,S)===false||p.jour&&t+p.d>S.down+.4||(p.k==='d'&&t>18.6&&t>S.down+.6))return null;
+ const L2=C.P.filter(p=>!p.exc&&!no.has(p.id)&&!(d.rain&&p.out)&&!REV.has(p.id)).map(p=>{const tr=travel(de,p.p,l.f),h_=hours(l,p,iso),t=Math.max(t0+tr.m/60,h_?h_[0]:0);if(!h_||tr.m>20||t-t0-tr.m/60>.3||t+Math.min(p.d,.75)>h_[1]||t+p.d-t0>Math.max(reste,.75)+.25||auBon(p,t,h_,S)===false||p.jour&&t+p.d>S.down+.4||(p.k==='d'&&t>18.6&&t>S.down+.6))return null;
   // Est-ce qu'il rentre dans le planning sans bousculer le reste ?
   let place=null;if(p.k!=='e'&&d.ids.length<9)for(const k of[k0,k0+1,k0-1]){if(k<0||k>d.ids.length)continue;const q={...d,ids:d.ids.toSpliced(k,0,p.id)},z0=run(l,day,q),z=z0.ok?z0:run(l,day,q,1),e=z.out.find(x=>x.p?.id===p.id);if(z.ok&&e&&e.t>=t0-.1&&e.t<=t0+reste+.35&&auBon(p,e.t,h_,S)!==false&&(!place||Math.abs(e.t-t0)<Math.abs(place.t-t0)))place={q,t:e.t}}
   return{p,tr,t,fin:h_[1],place,v:score(l,p,day)-tr.m*.18+(place?1.5:0)-(p.book?3:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -62,7 +62,7 @@ function remplace(k){const l=L(),d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[i
 function plusDePlace(id){const l=L(),p=C.B[id];if(!p)return;const j0=day,L2=[],noms=[],pris=[];
  l.days.forEach((d,i)=>{const k=d.eve===id?'e':d.ids.indexOf(id);if(k===-1)return;day=i;const x=autreIdee(l,k)||autreIdee(l,k,1),ok=x&&!pris.includes(x.p.id);if(ok){noms.push(x.p.n);pris.push(x.p.id)}
   const o=ok?x.o:k==='e'?{...d,eve:null}:{...d,ids:d.ids.filter(y=>y!==id)};L2.push([i,{...o,late:null,lock:(d.lock||[]).filter(y=>y!==id)}])});day=j0;
- change(noms.length?`${p.n} : complet. ${noms.join(' et ')} à la place`:L2.length?`${p.n} : complet, retiré de ton planning`:`${p.n} : complet, plus proposé à ces dates`,()=>{(l.plein??={})[id]=[l.f.start,date(l,l.f.n-1)];for(const[i,o]of L2)l.days[i]=o;Partis.met(id);TR.done=TR.done.filter(y=>y!=='b-'+id)})}
+ change(noms.length?`${p.n} : complet. ${noms.join(' et ')} à la place`:L2.length?`${p.n} : complet, retiré de ton planning`:`${p.n} : complet, plus proposé à ces dates`,()=>{(l.plein??={})[id]=[l.f.start,date(l,l.f.n-1)];for(const[i,o]of L2)l.days[i]=o;Partis.met(id);if(l.hb)delete l.hb[id];TR.done=TR.done.filter(y=>y!=='b-'+id)})}
 function encorePlace(id){const l=L();change(`${C.B[id].n} : de nouveau proposé`,()=>{(l.plein??={})[id]=0})}
 // Le geste : l'étape suit le doigt, puis laisse la place
 let GL=null;

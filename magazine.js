@@ -13,7 +13,7 @@ const enumere=a=>a.length<2?a[0]||'':a.slice(0,-1).join(', ')+(a.some(x=>/ et /.
 // Le récit d’une journée, écrit à partir de ce qui est vraiment au programme
 function recit(d){const v=d.it.filter(o=>o.p&&o.p.id!==d.l.days[d.j].eve).map(o=>o.p),e=d.it.find(o=>o.p&&o.p.id===d.l.days[d.j].eve)?.p,x=v.find(p=>p.exc),s=[];
  if(x)s.push(`On quitte la ville pour la journée : ${x.n}, à ${dur((x.tr?.[0]||60)/60)} ${x.tr?.[1]||''}.`);else if(v.length)s.push(v.length>1?`D’abord ${v[0].n}, puis ${enumere(v.slice(1).map(p=>p.n))}.`:`Une journée autour d’une seule envie : ${v[0].n}.`);else if(!e)s.push('Rien de prévu, et c’est très bien comme ça.');
- if(e)s.push(d.l.days[d.j].eve==='nye'?'Et à minuit, on change d’année.':`Pour finir la soirée : ${e.n}.`);return s.join(' ')}
+ if(e)s.push(REV.has(d.l.days[d.j].eve)?'Et à minuit, on change d’année.':`Pour finir la soirée : ${e.n}.`);return s.join(' ')}
 // t : le voyage. D : ses journées. src(k) donne l’adresse d’une photo, pics(k) celles du carnet.
 function magazine(t,D,{src,pics=()=>[],qui='',fin='',cred='',so=''}){const g=t.legs.map(l=>VILLES[l.city].n),n=D.length,nb=D.reduce((a,d)=>a+d.it.filter(o=>o.p).length,0),lits=new Set(D.map(d=>d.nu?.n).filter(Boolean));
  let dist=0;D.forEach(d=>{let q=null;for(const o of d.it){const p=o.p.p;if(q&&!o.p?.exc)dist+=km(q,p)*1.25;q=p}});const a=D[0].iso,b=D.at(-1).iso,b0=t.legs[0],kc=(b0.pack?b0.pack.w?'w-'+b0.pack.w:'':b0.base||b0.city),cv=src(PH[kc+'-g']?kc+'-g':kc),pris=new Set([kc]);

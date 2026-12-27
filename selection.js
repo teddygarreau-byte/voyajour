@@ -1,14 +1,17 @@
 // Ma sélection : on coche dans Explorer tout ce qu'on veut faire, puis les journées se composent autour.
 
 // --- Le calcul
+const jumeaux=ids=>{const P=[...new Set(ids)].map(x=>C.B[x]).filter(p=>p&&!p.exc&&p.k!=='e'),o={};for(const p of P){let m=null;for(const z of P)if(z!==p){const d=km(p.p,z.p);if(d<.75&&(!m||d<m.d))m={d,id:z.id}}if(m)o[p.id]=m.id}return o};
 // Répartit les lieux choisis : les proches le même jour, chacun à une heure où il est ouvert, en partant du logement.
 // fixe : ids qui gardent leur jour et leur heure (déjà réservés). Rend les lieux restés sans place : [{id, q}], q : complet, ferme, soir ou place.
-function organiser(L,ids,fixe=new Set()){use(L);const n=L.days.length,P=+L.f.pace,J=[...Array(n).keys()],veut=new Set(ids),H0={},cle=o=>o.ids.join()+'|'+(o.eve||'');
+function organiser(L,ids,fixe=new Set(),ms=900){use(L);const n=L.days.length,P=+L.f.pace,J=[...Array(n).keys()],veut=new Set(ids),H0={},cle=o=>o.ids.join()+'|'+(o.eve||'');
  runs(L).forEach(r=>r.out.forEach(e=>{if(e.p&&fixe.has(e.p.id))H0[e.p.id]=e.t}));
  L.days=L.days.map(d=>{const K=new Set([...(d.lock||[]),...[...d.ids,d.eve].filter(x=>fixe.has(x))]);return{...d,late:null,no:(d.no||[]).filter(x=>!veut.has(x)),ids:d.ids.filter(x=>K.has(x)),eve:K.has(d.eve)?d.eve:null}});
  const mur=new Set(L.days.flatMap(d=>[...d.ids,d.eve]).filter(Boolean)),B=J.map(i=>bounds(L,i)),So=J.map(i=>sun(C,date(L,i))),memo=J.map(()=>new Map());
+ // Le voisin le plus proche de chaque lieu choisi, s'il est à moins de dix minutes à pied : on préfère les voir le même jour
+ const jumeau=jumeaux([...veut,...mur]);
  // Ce que vaut une journée : le calcul habituel, une journée vide compte comme un long creux, un frein au-delà du rythme voulu, entre deux coins éloignés et à contre-moment, et l'interdiction de bouger une heure déjà réservée
- const creux=i=>{const{a,b}=B[i];return b>=21?Math.max(0,18-a)*2.2:Math.max(0,b-2-a)*1.2},V=(i,o)=>{if(!o.ids.length&&!o.eve)return-creux(i);const k=cle(o);if(memo[i].has(k))return memo[i].get(k);let v=rate(L,i,o,coeur(o));if(v>-1e8){v+=(o.ids.length?[0,4,6,7][Math.min(3,o.ids.length)]:-creux(i))-Math.max(0,o.ids.length-P)*3-i*.15;if(o.rain)v-=8*o.ids.filter(x=>C.B[x].out).length;const q=o.ids.map(x=>C.B[x]);if(q[0]?.exc&&n>2&&(!i||i===n-1))v-=12;if(!C.car)for(let k=1;k<q.length;k++)v-=Math.max(0,km(q[k-1].p,q[k].p)-2.5)*1.2;if([...q,C.B[o.eve]].some(p=>p&&(p.mo||H0[p.id]!==undefined)))run(L,i,o).out.forEach(e=>{if(!e.p)return;if(H0[e.p.id]!==undefined&&Math.abs(e.t-H0[e.p.id])>.3)v-=60;if(e.p.mo&&auBon(e.p,e.t,hours(L,e.p,date(L,i)),So[i])===false)v-=40})}memo[i].set(k,v);return v};
+ const creux=i=>{const{a,b}=B[i];return b>=21?Math.max(0,18-a)*2.2:Math.max(0,b-2-a)*1.2},V=(i,o)=>{if(!o.ids.length&&!o.eve)return-creux(i);const k=cle(o);if(memo[i].has(k))return memo[i].get(k);let v=rate(L,i,o,coeur(o));if(v>-1e8){v+=(o.ids.length?[0,4,6,7][Math.min(3,o.ids.length)]:-creux(i))-Math.max(0,o.ids.length-P)*3-i*.15;if(o.rain)v-=8*o.ids.filter(x=>C.B[x].out).length;const q=o.ids.map(x=>C.B[x]);if(q[0]?.exc&&n>2&&(!i||i===n-1))v-=12;if(!C.car)for(let k=1;k<q.length;k++)v-=Math.max(0,km(q[k-1].p,q[k].p)-2.5)*1.2;for(const p of q)if(jumeau[p.id]&&q.some(z=>z.id===jumeau[p.id]))v+=2;if([...q,C.B[o.eve]].some(p=>p&&(p.mo||H0[p.id]!==undefined)))run(L,i,o).out.forEach(e=>{if(!e.p)return;if(H0[e.p.id]!==undefined&&Math.abs(e.t-H0[e.p.id])>.3)v-=60;if(e.p.mo&&auBon(e.p,e.t,hours(L,e.p,date(L,i)),So[i])===false)v-=40})}memo[i].set(k,v);return v};
  const poses=(i,o,p)=>{if(!hours(L,p,date(L,i)))return[];const ex=o.ids.some(x=>C.B[x]?.exc);if(p.exc)return o.ids.length?[]:[{...o,ids:[p.id]}];const q=[];if(p.k!=='e'&&!ex&&o.ids.length<8)for(let k=0;k<=o.ids.length;k++)q.push({...o,ids:o.ids.toSpliced(k,0,p.id)});if(!o.eve&&B[i].b>=21&&(p.k!=='d'||soirable(p,So[i])))q.push({...o,eve:p.id});return q};
  const mieux=(i,o,p)=>{let m=null;for(const q of poses(i,o,p)){const v=V(i,q);if(v>-1e8&&(!m||v>m.v))m={o:q,v}}return m};
  const sans=(o,x)=>({...o,ids:o.ids.filter(y=>y!==x),eve:o.eve===x?null:o.eve});
@@ -26,10 +29,21 @@ function organiser(L,ids,fixe=new Set()){use(L);const n=L.days.length,P=+L.f.pac
    remplit()}
   return{D,R,v:J.reduce((a,i)=>a+V(i,D[i]),0)-R.reduce((a,x)=>a+1+C.B[x].d/2,0)*1e4}};
  const t0=performance.now(),z={},B_=[[()=>0],[()=>0,1],[x=>C.B[x].d*4],[x=>(z[C.B[x].z]??=Object.keys(z).length)*-6],[x=>-C.B[x].w],[x=>km(C.B[x].p,dodo(L,1)||C.c)*2],[x=>C.B[x].k==='e'?15:0],[x=>-C.B[x].d*4,1]];let top=null;
- for(const b of B_){const e=essai(b);if(!top||e.v>top.v)top=e;if(performance.now()-t0>900)break}
+ for(const b of B_){const e=essai(b);if(!top||e.v>top.v)top=e;if(performance.now()-t0>ms)break}
  // Dernier réglage : le meilleur ordre de chaque journée
- L.days=top.D.map((o,i)=>{if(o.ids.length<2||o.ids.length>6)return o;const K=(o.lock||[]).filter(x=>o.ids.includes(x));let m={o,v:V(i,o)};for(const q of perms(o.ids)){if(!K.every(x=>q.indexOf(x)===o.ids.indexOf(x)))continue;const c={...o,ids:q},v=V(i,c);if(v>m.v+.01)m={o:c,v}}return m.o});
+ L.days=top.D.map((o,i)=>{if(o.ids.length<2||o.ids.length>6)return o;const K=(o.lock||[]).filter(x=>o.ids.includes(x)&&!rdv(L,x,date(L,i)));let m={o,v:V(i,o)};for(const q of perms(o.ids)){if(!K.every(x=>q.indexOf(x)===o.ids.indexOf(x)))continue;const c={...o,ids:q},v=V(i,c);if(v>m.v+.01)m={o:c,v}}return m.o});
  return[...tous.filter(x=>!peut(x)),...top.R].map(id=>({id,q:J.every(i=>complet(L,C.B[id],date(L,i)))?'complet':!peut(id)?'ferme':C.B[id].k==='e'?'soir':'place'}))}
+// Mêmes lieux, mieux répartis. On ne garde la nouvelle version que si rien ne se perd et qu'elle est meilleure.
+// plus : lieux à faire entrer en même temps. Rend {min, vois, mis} (minutes de trajet gagnées, voisins réunis, lieux ajoutés), ou null si on ne touche à rien.
+function grouper(L,fixe=new Set(),plus=[],ms=900){use(L);if(L.days.length<2)return null;const ids=[...placesOf(L),...plus],J=jumeaux(ids),note=l=>{const r=runs(l),v=l.days.reduce((a,d)=>a+d.ids.filter(x=>d.ids.includes(J[x])).length,0);return{mv:r.reduce((a,x)=>a+x.mv,0),v,s:r.reduce((a,x,i)=>a+(x.ok?rate(l,i,l.days[i],coeur(l.days[i])):-60),0)+v*2}},
+ Q={...L,days:structuredClone(L.days)},a=note(L),non=organiser(Q,ids,fixe,ms).map(x=>x.id),b=note(Q),mis=plus.filter(x=>!non.includes(x));if(non.some(x=>!plus.includes(x))||(plus.length?!mis.length:b.s<a.s+2))return null;L.days=Q.days;return{min:Math.round((a.mv-b.mv)/5)*5,vois:b.v-a.v,mis}}
+const reserves=l=>new Set(placesOf(l).filter(x=>TR.done.includes('b-'+x)));
+// À la création, sans faire attendre : on regroupe, puis on rebouche les creux que ça a ouverts
+const bienGrouper=l=>{if(grouper(l,reserves(l),[],450)&&!l.days.some(d=>d.rain))boucher(l);return l};
+function regroupe(plus=[]){const l=L(),av=structuredClone(l.days),Q={...l,days:l.days},r=grouper(Q,reserves(l),plus);use(l);
+ if(!r)return toast(plus.length?`Pas trouvé de place pour ${enumere(plus.map(x=>C.B[x].n))}, même en changeant les autres jours.`:'Tes journées sont déjà bien regroupées.');
+ change('Tes journées sont regroupées',()=>{l.days=Q.days;BILAN={t:TR.id,g:leg,r:{...r,av}}});$('alerte').scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})}
+function bilanGroupe(l,r){const n=Math.round(r.vois/2);return h`<div class="note bil"><div><p><b>Tes journées sont regroupées.</b> ${r.mis.length?`${enumere(r.mis.map(x=>C.B[x].n))} ${r.mis.length>1?'ont':'a'} trouvé une place le ${enumere(r.mis.map(x=>lab(date(l,l.days.findIndex(d=>d.ids.includes(x)||d.eve===x)))))}. `:''}${r.min>=10?`${dur(r.min/60)} de trajets en moins sur le voyage. `:''}${n>0?`${n>1?`${n} duos de lieux voisins se font`:'Deux lieux voisins se font'} maintenant le même jour. `:''}Tes étapes bloquées et tes billets n’ont pas bougé.</p></div><div class="acts"><button type="button" class="b" data-commeavant>Remettre comme avant</button><button type="button" class="q" data-bilan>Fermer</button></div></div>`}
 // Combien d'étapes de journée une date peut recevoir, selon ses horaires et le rythme
 const placeJour=(L,i)=>{const{a,b}=bounds(L,i);return Math.max(1,Math.min(+L.f.pace,Math.round((Math.min(b,18)-a)/8*L.f.pace)))};
 const joursLibres=L=>{use(L);return L.days.map((d,i)=>i).filter(i=>!L.days[i].ids.some(x=>C.B[x]?.exc)&&L.days[i].ids.length<placeJour(L,i))};
@@ -60,12 +74,14 @@ function organise(){const l=L(),ids=[...Tri.lit(l)],fixe=new Set([...Tri.prevus(
  change('Tes journées sont organisées',()=>{non=organiser(l,ids,fixe);delete l.tri});
  BILAN={t:TR.id,g:leg,n:ids.length-non.length,non,vide:joursLibres(l)};const j=l.days.findIndex(d=>d.ids.length||d.eve);if(j>=0)day=j;filt='';location.hash='planning'}
 // Le compte rendu, en haut du planning, jusqu'à ce qu'on le ferme
-function bilanTri(l){const b=BILAN;if(!b||b.t!==TR.id||b.g!==leg)return'';const M={complet:'complet à tes dates',ferme:'fermé à tes dates',soir:'plus de soirée libre',place:'plus de place'},j=joursLibres(l);
+function bilanTri(l){const b=BILAN;if(!b||b.t!==TR.id||b.g!==leg)return'';if(b.b)return bilanBillet(l,b.b);if(b.r)return bilanGroupe(l,b.r);const M={complet:'complet à tes dates',ferme:'fermé à tes dates',soir:'plus de soirée libre',place:'plus de place'},j=joursLibres(l);
  return h`<div class="note bil"><div><p><b>${b.n>1?`Tes ${b.n} activités sont réparties`:'Ton activité est placée'}${l.f.n>1&&b.n>1?', les plus proches le même jour':''}.</b></p>${b.non.length?h`<p>Sans place : ${b.non.map((x,i)=>h`${i?', ':''}${C.B[x.id].n} (${M[x.q]})`)}.</p>`:''}${j.length?h`<p>Il reste de la place ${j.length===l.f.n?'chaque jour':enumere(j.map(i=>'le '+lab(date(l,i)).split(' ').slice(0,2).join(' ')))}.</p>`:''}</div><div class="acts">${j.length?h`<button type="button" class="go" data-complete>Compléter avec des idées</button>`:''}<a class="b" href="#explorer">Modifier mes choix</a><button type="button" class="q" data-bilan>Fermer</button></div></div>`}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-choix],[data-tri0],[data-triplus],[data-orga],[data-complete],[data-bilan]');if(!a||!TR)return;const x=a.dataset,l=L();
+document.addEventListener('click',e=>{const a=e.target.closest('[data-choix],[data-tri0],[data-triplus],[data-orga],[data-complete],[data-bilan],[data-regroupe],[data-commeavant]');if(!a||!TR)return;const x=a.dataset,l=L();
  if(x.choix){const fx=Tri.fixes(l);if(fx.has(x.choix))return toast(TR.done.includes('b-'+x.choix)?'Déjà réservé : cette étape reste dans ton planning.':'Étape bloquée. Débloque-la dans le planning pour l’enlever.');Tri.bascule(l,x.choix);save();majTri(l,x.choix);if($('fiche').open)$('fiche').close();if(a.closest('#grand')){carteLieu(x.choix);$('glieu').querySelector('[data-choix]')?.focus()}return}
  if('tri0'in x){Tri.vide(l);save();return explorer()}
  if('triplus'in x){delete l.tri;save();return explorer()}
  if('orga'in x){a.disabled=true;a.textContent='On organise...';return setTimeout(organise,60)}
  if('bilan'in x){BILAN=null;return draw()}
+ if('commeavant'in x){const av=BILAN?.r?.av;BILAN=null;return av&&change('Planning d’avant remis',()=>{l.days=av})}
+ if('regroupe'in x){const t=[...a.childNodes];a.disabled=true;a.textContent='On regroupe...';return setTimeout(()=>{regroupe(x.regroupe?x.regroupe.split(','):[]);if(a.isConnected){a.disabled=false;a.replaceChildren(...t)}},60)}
  if('complete'in x){a.disabled=true;a.textContent='On complète...';return setTimeout(()=>{BILAN=null;change('Tes journées sont complétées',()=>completer(l))},60)}});
