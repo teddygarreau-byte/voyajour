@@ -1,12 +1,21 @@
 // Le jour J : où on en est, à quelle heure partir, et l’itinéraire en un geste.
 // Transforme une journée déroulée en moments : départ, arrivée, fin.
 function moments(r,l,i){const V=VILLES[l.city],M=[],S=sun(V,date(l,i));let tr=null;for(const o of r.out){if(o.tr){if(o.tr.exc===2)M.push({k:'retour',n:'Retour en ville',t:null,tr:o.tr,p:null});else tr=o.tr;continue}
-  if(o.p)M.push({k:'visite',id:o.p.id,ph:ph(vueA(o.p.id,o.t,S,o.p.d)),n:o.p.n,x:o.p.x,p:o.p.p,t:o.t,fin:o.t+o.p.d,tr,s:rdv(l,o.p.id,date(l,i))?`Billet à ${fmt(rdv(l,o.p.id,date(l,i)))}, ${dur(o.p.d)} sur place`:`${dur(o.p.d)}, ${price(o.p)}`,ou:o.p.n+', '+V.n,book:o.p.book});
+  if(o.p)M.push({k:'visite',id:o.p.id,ph:ph(vueA(o.p.id,o.t,S,o.p.d)),n:o.p.n,x:o.p.x,p:o.p.p,t:o.t,fin:o.t+o.p.d,tr,s:rdv(l,o.p.id,date(l,i))?`Billet à ${fmt(rdv(l,o.p.id,date(l,i)))}, ${dur(o.p.d)} sur place`:`${dur(o.p.d)}, ${price(o.p)}`,ou:ouLieu(o.p,V),book:o.p.book});
   else if(o.free!==undefined){if(o.fin)continue;const n=o.lit===0&&o.lib==='soir'?nuit(l,i):null;M.push({k:'libre',ix:r.out.indexOf(o),n:n?'Temps libre à ton logement':'Temps libre',t:o.t,fin:o.t+o.free,tr,s:o.lib==='midi'?'Pour manger où tu veux et souffler':o.lib==='soir'?'Pour dîner où tu veux et te poser':'Pour souffler ou flâner',p:tr&&n?.p,ou:tr&&n?.hot?ouDort(n,V.n):''})}
   else if(o.home){const n=nuit(l,i);M.push({k:'retour',n:n?n.n:'Retour à ton logement',p:n?.p,t:o.t+o.home.m/60,fin:o.t+o.home.m/60,tr:o.home,s:'Fin de la journée',ou:n?.hot?ouDort(n,V.n):''})}
   if(o.p||o.free!==undefined)tr=null}
  return M.filter(m=>m.t!==null)}
-const versMaps=(m,V)=>{const d=m.ou||(m.p?m.p.join(','):''),k=m.tr?.h||'';if(!d)return'';return`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}&travelmode=${k==='à pied'?'walking':/voiture|taxi/.test(k)||V.car&&k!=='à pied'?'driving':'transit'}`};
+// Un lieu, tel que Google Maps le reconnaît : son nom et sa ville. Une étape à soi : son adresse, ou le point trouvé.
+const ouLieu=(p,V=C)=>p.moi?p.adr&&!/[qsrm]/.test(p.ap||'')?p.adr+', '+V.n:p.p.join(','):p.n+', '+V.n;
+// L'itinéraire d'un point à l'autre, avec le bon moyen de transport. Sans départ, Google Maps part d'où l'on est.
+const itin=(de,vers,k='',V=C)=>vers?`https://www.google.com/maps/dir/?api=1${de?`&origin=${encodeURIComponent(de)}`:''}&destination=${encodeURIComponent(vers)}&travelmode=${k==='à pied'?'walking':/voiture|taxi/.test(k)||V.car&&k!=='à pied'?'driving':'transit'}`:'';
+const versMaps=(m,V)=>itin('',m.ou||(m.p?m.p.join(','):''),m.tr?.h||'',V);
+// Pour chaque ligne d'une journée déroulée : d'où l'on part, où l'on va, et comment
+function chemins(l,i,r){const lit=x=>x?ouDort(x,C.n):'',n1=lit(nuit(l,i));let de=lit(i?nuit(l,i-1):nuit(l,0)),k='';return r.out.map((o,j)=>{const x={de};
+  if(o.p){x.vers=ouLieu(o.p);x.k=k||'à pied';x.n=o.p.n;de=x.vers;k=''}else if(o.home){x.vers=n1;x.k=o.home.h}
+  else if(o.tr){const s=r.out.slice(j+1).find(y=>y.p)?.p,fin=o.tr.lit||o.tr.exc===2;x.vers=fin?n1:s?ouLieu(s):'';x.n=fin?'ton logement':s?.n;x.k=k=o.tr.h;if(fin){de=n1;k=''}}
+  return x})}
 const attente=h=>{const m=Math.round(h*60);return m<1?'maintenant':m<60?`dans ${m} min`:`dans ${dur(m/60)}`};
 // Où on en est à l’heure t. k : première étape encore à faire, si on a pris de l’avance.
 function etat(M,t,k=0){let i=M.findIndex((m,j)=>j>=k&&m.fin>t+1e-6);if(i<0)return{fini:1};const m=M[i],dep=m.t-(m.tr?m.tr.m/60:0);return{i,m,dep,pos:t>=m.t&&k<=i?'la':t>=dep?'route':'avant'}}

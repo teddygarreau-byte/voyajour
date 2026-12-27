@@ -41,7 +41,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&Moi.actif(
 // --- J'ai une heure devant moi : ce qui est ouvert tout près pendant un temps libre
 // i : rang du temps libre dans la journée déroulée
 function ideesLibre(l,r,i){const iso=date(l,day),S=sun(C,iso),o=r.out[i],s=situe(TR),ce=s.iso&&s.leg===leg&&s.day===day,now=ce?maintenant(C.tz).t:0,t0=Math.max(o.t,ce&&now<o.t+o.free?now:0),reste=o.t+o.free-t0,av=r.out.slice(0,i).filter(x=>x.p).at(-1)?.p,moi=ce&&Moi.p&&Moi.proche()?Moi.p:null,de=moi||(o.lit===0&&o.lib==='soir'?dodo(l,day):av?.p)||dodo(l,day)||C.c,no=taken(l,-1),d=l.days[day],k0=av?d.ids.indexOf(av.id)+1:0;
- const L2=C.P.filter(p=>!p.exc&&!no.has(p.id)&&!(d.rain&&p.out)&&!REV.has(p.id)).map(p=>{const tr=travel(de,p.p,l.f),h_=hours(l,p,iso),t=Math.max(t0+tr.m/60,h_?h_[0]:0);if(!h_||tr.m>20||t-t0-tr.m/60>.3||t+Math.min(p.d,.75)>h_[1]||t+p.d-t0>Math.max(reste,.75)+.25||auBon(p,t,h_,S)===false||p.jour&&t+p.d>S.down+.4||(p.k==='d'&&t>18.6&&t>S.down+.6))return null;
+ const L2=C.P.filter(p=>!p.exc&&!p.moi&&!no.has(p.id)&&!(d.rain&&p.out)&&!REV.has(p.id)).map(p=>{const tr=travel(de,p.p,l.f),h_=hours(l,p,iso),t=Math.max(t0+tr.m/60,h_?h_[0]:0);if(!h_||tr.m>20||t-t0-tr.m/60>.3||t+Math.min(p.d,.75)>h_[1]||t+p.d-t0>Math.max(reste,.75)+.25||auBon(p,t,h_,S)===false||p.jour&&t+p.d>S.down+.4||(p.k==='d'&&t>18.6&&t>S.down+.6))return null;
   // Est-ce qu'il rentre dans le planning sans bousculer le reste ?
   let place=null;if(p.k!=='e'&&d.ids.length<9)for(const k of[k0,k0+1,k0-1]){if(k<0||k>d.ids.length)continue;const q={...d,ids:d.ids.toSpliced(k,0,p.id)},z0=run(l,day,q),z=z0.ok?z0:run(l,day,q,1),e=z.out.find(x=>x.p?.id===p.id);if(z.ok&&e&&e.t>=t0-.1&&e.t<=t0+reste+.35&&auBon(p,e.t,h_,S)!==false&&(!place||Math.abs(e.t-t0)<Math.abs(place.t-t0)))place={q,t:e.t}}
   return{p,tr,t,fin:h_[1],place,v:score(l,p,day)-tr.m*.18+(place?1.5:0)-(p.book?3:0)}}).filter(Boolean).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -55,7 +55,7 @@ function boiteLibre(l,r,i){const x=ideesLibre(l,r,i);IDEES=x.l;use(l);
 function autreIdee(l,k,tour){const d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id],iso=date(l,day),S=sun(C,iso),no=taken(l,-1);if(!a)return null;const cl=coeur(d),kind=k==='e'?'e':a.exc?'exc':'d',vus=tour?[]:d.no||[];
  const c=pool(l,day,kind,-1).filter(p=>!no.has(p.id)&&!vus.includes(p.id)).map(p=>{const o=k==='e'?{...d,eve:p.id}:{...d,ids:d.ids.with(k,p.id)},r=run(l,day,o),e=r.out.find(x=>x.p?.id===p.id);if(!r.ok||!e||bonMoment(l,e,iso)===false)return null;const dist=km(a.p,p.p),pres=p.z===a.z||dist<1.6;return{o,p,loin:!pres&&!a.exc,v:rate(l,day,o,cl)-dist*1.2+(pres?6:0)+(p.t[0]===a.t[0]?1:0)}}).filter(x=>x&&x.v>-1e8&&(!x.loin||km(a.p,x.p.p)<9||a.exc)).sort((x,y)=>y.v-x.v);
  return c[0]||null}
-function remplace(k){const l=L(),d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id];if(!a)return false;if(d.lock?.includes(id)){toast('Étape bloquée. Débloque-la pour la changer.');return false}
+function remplace(k){const l=L(),d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id];if(!a)return false;if(d.lock?.includes(id)){toast(a.moi?'C’est ton étape : elle garde sa place.':'Étape bloquée. Débloque-la pour la changer.');return false}
  let x=autreIdee(l,k),tour=0;if(!x&&d.no?.length){x=autreIdee(l,k,1);tour=1}if(!x){toast('Rien d’autre ne tient à cette heure-là.');return false}
  change(`${x.p.n} remplace ${a.n}${x.loin?', un peu plus loin':''}`,()=>{l.days[day]={...x.o,no:tour?[id]:[...new Set([...(d.no||[]),id])]}});return x.p.id}
 // Plus de place : le lieu quitte les dates du voyage, et une autre idée prend son créneau

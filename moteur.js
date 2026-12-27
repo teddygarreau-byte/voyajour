@@ -40,7 +40,7 @@ const inSeason=(s,iso)=>{const m=iso.slice(5);return s[0]<=s[1]?m>=s[0]&&m<=s[1]
 const complet=(L,p,iso)=>{const q=L.plein&&p.id in L.plein?L.plein[p.id]:p.plein;return!!q&&iso>=q[0]&&iso<=q[1]};
 function hours(L,p,iso){if(complet(L,p,iso))return 0;const v=L.ver?.[p.id]?.[iso];if(v!==undefined)return v&&v.length===2?v:0;
  if(p.hrs)return p.hrs(iso);if(p.sai&&!inSeason(p.sai,iso))return 0;if(p.m&&C.fer.includes(iso.slice(5)))return 0;if(FETES.has(p.id)&&C.fer.includes(iso.slice(5))&&(iso.slice(5)!=='05-01'||/France|Portugal/.test(C.pays)))return 0;const h=p.hh;return h.off.includes(dow(iso))?0:[h.a,h.b]}
-const sure=(L,p,iso)=>!!(L.ver?.[p.id]?.[iso]!==undefined||p.sure?.(iso));
+const sure=(L,p,iso)=>!!(p.moi||L.ver?.[p.id]?.[iso]!==undefined||p.sure?.(iso));
 // Lever et coucher du soleil, en heure locale
 const offs={};
 function tzoff(tz,iso){const k=tz+iso;if(offs[k]!==undefined)return offs[k];let v=0;try{const d=new Date(iso+'T12:00:00Z'),q=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));v=(Date.UTC(q.year,q.month-1,q.day,q.hour,q.minute)-d)/36e5}catch{}return offs[k]=v}
@@ -76,13 +76,13 @@ const PAUSE={midi:1.25,soir:1.5};
 const ATTENTE=3;
 function run(L,i,dayo,creux=PAUSE.midi){
  const f=L.f,iso=date(L,i),{a,b}=bounds(L,i),out=[],S=sun(C,iso),home=dodo(L,i),from=i?dodo(L,i-1):home,mL=C.late?13.25:12,mD=C.late?20.5:19;
- const q0=C.B[dayo.ids[0]],b0=q0&&rdv(L,q0.id,iso),tt=!i?a:b0?Math.min(a,b0-(q0.exc?q0.tr?.[0]||60:from?travel(from,q0.p,f).m:0)/60):q0?.mo==='tot'?Math.min(a,9):a;let t=tt,pos=from,ok=true,midi=a>=mL+2||b<mL+1.5,wait=0,mv=0,dep=tt,tard=0;
+ const q0=C.B[dayo.ids[0]],b0=q0&&rdv(L,q0.id,iso),tt=!i?a:b0?Math.min(a,b0-(q0.exc?q0.tr?.[0]||60:from?travel(from,q0.p,f).m:0)/60):q0?.mo==='tot'?Math.min(a,9):a;const nuit_=i<f.n-1&&[...dayo.ids,dayo.eve].some(x=>C.B[x]?.moi)?5:0;let t=tt,pos=from,ok=true,midi=a>=mL+2||b<mL+1.5,wait=0,mv=0,dep=tt,tard=0;
  const visit=(p,min=0)=>{const h_=hours(L,p,iso),bi=rdv(L,p.id,iso),h=bi?[bi,Math.max(h_?h_[1]:0,bi+p.d)]:h_,late=dayo.late?.id===p.id?dayo.late.m/60:0,tr=p.exc?{m:p.tr?.[0]||60,h:p.tr?.[1]||C.mv,exc:1}:pos?travel(pos,p.p,f):{m:0},arr=t+tr.m/60+late,vi=min||p.exc||bi?0:viser(p,h,S),st=bi?late?Math.max(arr,bi):bi:up(Math.max(arr,min,h?h[0]:0,p.at||0,p.jour?S.up-.4:0,vi-arr<=ATTENTE?vi:0)),jeu=Math.max(0,st-arr),z=out.at(-1),tot=!out.length&&i>0&&!late;
   // En avance ? On part plus tard du logement, ou on allonge le temps libre juste avant. On n’attend pas devant la porte.
   if(tot){t+=jeu;dep=t}else if(z?.free!==undefined){z.free+=jeu;t+=jeu}else if(jeu>.7){out.push({free:jeu,t});t+=jeu}
   if(p.k!=='e')wait+=(p.exc?Math.max(0,jeu-1):jeu)*(tot?.6:1);mv+=p.exc?tr.m*.4:tr.m;if(tr.m)out.push({tr});if(late)out.push({late:dayo.late.m});
   // Un spectacle à heure fixe se prend au début
-  const e=st+p.d,bad=bi?!late&&arr>bi+.02||e>b+.01:!h||e>h[1]+.01||p.at&&p.k!=='e'&&st>p.at+.3||e>b+.01||(p.jour&&e>S.down+.6)||(p.k==='d'&&e>18.6&&e>S.down+.6);if(bad)ok=false;out.push({p,t:st,bad});t=e;pos=p.p;if(p.mid)midi=true;
+  const e=st+p.d,bad=bi?!late&&arr>bi+.02||e>b+(p.moi?nuit_:0)+.01:!h||e>h[1]+.01||p.at&&p.k!=='e'&&st>p.at+.3||e>b+.01||(p.jour&&e>S.down+.6)||(p.k==='d'&&e>18.6&&e>S.down+.6);/* Une étape à soi juste après l’arrivée, même un peu tôt : on prévient, mais le reste de la journée se remplit */if(bad&&(i||!p.moi||!bi||e>b+nuit_||out.some(x=>x.p)))ok=false;out.push({p,t:st,bad});t=e;pos=p.p;if(p.mid)midi=true;
   if(p.exc){const m=p.tr?.[0]||60;midi=true;mv+=m*.4;t+=m/60;out.push({tr:{m,h:p.tr?.[1]||C.mv,exc:2}});pos=home||C.c;if(p.k!=='e'&&t>b+.01)ok=false}};
  for(const id of dayo.ids){const p=C.B[id];if(!p)continue;const tv=p.exc?(p.tr?.[0]||60)/60:pos?travel(pos,p.p,f).m/60:0,bi=rdv(L,id,iso);
   // Billet à heure fixe : la pause de midi se prend avant s'il y a le temps, sinon après
@@ -97,7 +97,7 @@ function run(L,i,dayo,creux=PAUSE.midi){
  if(avance)out.push({free:Math.max(1.5,soir-t),t:t+(out.at(-1).home?.m||0)/60,lib:'soir',fin:1});
  if(b>=21&&!eve&&out.length&&soir-t>.7)out.push({free:soir-t,t:t+(out.at(-1).home?.m||0)/60,lib:'soir',fin:1});
  // Dernier jour : on repasse au logement prendre les bagages
- const sac=i&&i===f.n-1&&nuit(L,i-1)&&pos&&!C.car?travel(pos,from,f).m:0;if(out.length)mv+=sac;return{out,ok:ok&&t+sac/60+(midi||!out.length||b>=21&&eve?0:.75)<=b+.01,wait,mv,end:t,dep,sac,tard}}
+ const sac=i&&i===f.n-1&&nuit(L,i-1)&&pos&&!C.car?travel(pos,from,f).m:0;if(out.length)mv+=sac;return{out,ok:ok&&t+sac/60+(midi||!out.length||b>=21&&eve?0:.75)<=b+nuit_+.01,wait,mv,end:t,dep,sac,tard}}
 
 function score(L,p,i,cl){const f=L.f;let x=p.w+(p.plus?.[dow(date(L,i))]||0);const hit=p.t.filter(t=>f.tags.includes(t)).length;x+=hit*2.3-(hit?0:1.2);
  if(f.who==='famille')x+=p.kid?2:p.adult?-20:0;else if(p.fam)x-=12;if(f.who==='couple'&&p.t.includes('vue'))x+=1;if(f.who==='solo'&&(p.t.includes('balade')||p.t.includes('secret')))x+=.8;if(f.who==='amis'&&p.t.includes('pub'))x+=1;if(f.acc&&p.st)x-=20;
@@ -118,7 +118,7 @@ function rate(L,i,o,cl){const r=run(L,i,o),{a,b}=bounds(L,i);if(!r.ok)return-1e9
  // Pas d’aller-retour : revenir dans un quartier qu’on vient de quitter coûte cher
  const q=o.ids.map(x=>C.B[x]);if(!C.car)for(let k=2;k<q.length;k++)if(km(q[k-1].p,q[k].p)>1.8&&q.slice(0,k-1).some(z=>km(z.p,q[k].p)<km(z.p,q[k-1].p)*.55))v-=3.5;return v}
 function best(L,i,o,cands,cl,kind){let b=null;for(const p of cands){const tries=kind==='e'?[{...o,eve:p.id}]:Array.from({length:o.ids.length+1},(_,k)=>({...o,ids:o.ids.toSpliced(k,0,p.id)}));for(const q of tries){const v=rate(L,i,q,cl);if(v>-1e8&&(!b||v>b.v))b={o:q,v}}}return b}
-const pool=(L,i,kind,skip=i)=>{const no=taken(L,skip),iso=date(L,i);return C.P.filter(p=>!no.has(p.id)&&!(skip>=0&&(p.man||L.days[i].no?.includes(p.id)))&&hours(L,p,iso)&&(kind==='exc'||p.k===kind||p.k==='b'||kind==='e'&&soirable(p,sun(C,iso)))&&(kind==='exc'?p.exc:!p.exc)&&!(L.days[i].rain&&p.out&&!REV.has(p.id)))};
+const pool=(L,i,kind,skip=i)=>{const no=taken(L,skip),iso=date(L,i);return C.P.filter(p=>!no.has(p.id)&&!p.moi&&!(skip>=0&&(p.man||L.days[i].no?.includes(p.id)))&&hours(L,p,iso)&&(kind==='exc'||p.k===kind||p.k==='b'||kind==='e'&&soirable(p,sun(C,iso)))&&(kind==='exc'?p.exc:!p.exc)&&!(L.days[i].rain&&p.out&&!REV.has(p.id)))};
 function fill(L,i,quota=9){let top=null;const {a,b}=bounds(L,i),full=Math.min(b,18)-a,max=Math.max(1,Math.min(+L.f.pace,quota,Math.round(full/8*L.f.pace)));
  // Une excursion occupe la journée : on ne choisit que la soirée
  if(L.days[i].ids.some(x=>C.B[x]?.exc)){const c=L.days[i],K=c.lock||[],ex=c.ids.find(x=>C.B[x].exc);let o={...c,late:null,ids:c.ids.filter(x=>x===ex||K.includes(x)),eve:K.includes(c.eve)?c.eve:null};if(!o.eve&&b>=21){const e=best(L,i,o,pool(L,i,'e').filter(p=>score(L,p,i)>-6),null,'e');if(e)o=e.o}L.days[i]=o;return}
@@ -139,7 +139,7 @@ function make(city,f,old){const L=use({city,f:{...f},days:[],ver:old?.ver||{},lo
  L.days=Array.from({length:f.n},(_,i)=>{const o=old?.days&&old.city===city?old.days[diffD(old.f.start,addD(f.start,i))]:null,K=o?.lock||[];return{ids:o?o.ids.filter(x=>K.includes(x)):[],eve:o&&K.includes(o.eve)?o.eve:null,rain:false,lock:K}});if(old?.hb)for(const x of placesOf(L))if(old.hb[x])L.hb[x]=old.hb[x];
  const Q=repartir(L),nb=L.days.map((_,i)=>C.P.filter(p=>hours(L,p,date(L,i))).length);[...L.days.keys()].sort((x,y)=>nb[x]-nb[y]).forEach(i=>fill(L,i,Q[i]));if(f.n>3)egaliser(L);if(f.n>1)echanger(L);boucher(L);return L}
 // Le quartier où l’on passe le plus de temps dans une journée
-const coeur=d=>{const c={};d.ids.forEach(x=>{const p=C.B[x];if(p)c[p.z]=(c[p.z]||0)+p.d});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||C.B[d.eve]?.z};
+const coeur=d=>{const c={};d.ids.forEach(x=>{const p=C.B[x];if(p&&!p.moi)c[p.z]=(c[p.z]||0)+p.d});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||(C.B[d.eve]||C.B[d.ids[0]])?.z};
 // On échange ou on déplace des étapes entre deux journées tant que l’ensemble y gagne : moins de trajets, des journées plus cohérentes.
 function echanger(L){const J=L.days.map((_,i)=>i).filter(i=>!L.days[i].ids.some(x=>C.B[x]?.exc)),R={};J.forEach(i=>R[i]=rate(L,i,L.days[i],coeur(L.days[i])));let mieux=true;
  const pose=(i,o,id)=>{const cl=coeur({...o,ids:id?[...o.ids,id]:o.ids});return id?best(L,i,o,[C.B[id]],cl,'d'):{o,v:rate(L,i,o,cl)}};
@@ -200,5 +200,5 @@ function ancrer(city,f,nb=Math.max(1,f.n-1)){let m=make(city,f),top=null;if(f.n<
  for(let k=0;k<(C.car?4:2);k++){const q=quartiers(m)[0],log=C.car?relais(m,nb):[{q:q.k,n:q.n,p:q.p,du:0,nb}],s=log.map(x=>x.q+x.du).join();if(vus.has(s))break;vus.add(s);m=make(city,f,{log});const v=m.days.reduce((a,d,i)=>a+rate(m,i,d,coeur(d)),0);if(!top||v>top.v)top={v,m}}
  return top.m}
 function theme(L,d){if(REV.has(d.eve))return'Le grand réveillon';const ex=d.ids.map(x=>C.B[x]).find(p=>p?.exc);if(ex)return ex.tt||ex.n;const z=coeur(d);if(!z)return'Journée libre';const k=L.days.indexOf(d);if(k>0&&d.ids.length&&L.days.slice(0,k).some(x=>x.ids.length&&coeur(x)===z&&!x.ids.some(y=>C.B[y]?.exc)))return d.ids.map(x=>C.B[x]).filter(Boolean).sort((a,b)=>b.w-a.w)[0].n;return C.z[z]}
-const price=p=>p.c?(p.id==='nye'?'dès ':p.pv||p.id==='ww'?'':'env. ')+(p.id==='ww'?'jusqu\'à ':'')+money(p.c,C.cur)+eu(p.c):'gratuit';
+const price=p=>p.moi?'ton étape':p.c?(p.id==='nye'?'dès ':p.pv||p.id==='ww'?'':'env. ')+(p.id==='ww'?'jusqu\'à ':'')+money(p.c,C.cur)+eu(p.c):'gratuit';
 if(typeof module!=='undefined')module.exports={VILLES,ville,make,runs,run,use,retard,sun,date,placesOf,costs,hours,T,addD,lab,fmt,fill,theme,best,rate,pool,money,travel,nuit,dodo,bounds,repartir,proche,quartiers,relais,suivre,ancrer,ordonner,auBon,creneau,caler,rdv,caleBillet,perms};
