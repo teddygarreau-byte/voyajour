@@ -17,7 +17,7 @@ const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMont
 const SYM={EUR:'€',GBP:'£',USD:'$',JPY:'¥'};
 const TAUX={EUR:1,GBP:.8371,USD:1.0678,JPY:172.76,MAD:11.01,ISK:135.8,CHF:.9245,THB:36.37,CZK:24.47,HUF:366.6,PLN:4.432,DKK:7.476,SEK:11.22,NOK:10.62,CAD:1.534,AUD:1.643,TRY:55.07,AED:3.922,KRW:1429.5,IDR:19668,BRL:6.039,MXN:21.28,EGP:57.54,TND:3.307,VND:27813,CNY:7.166,HKD:8.366,SGD:1.389,INR:99.15,ZAR:18.99};
 const TAUX_DATE='24 décembre 2026';
-const money=(x,cur)=>{const n=x>=100?Math.round(x):Math.round(x*100)/100,t=(n%1?n.toFixed(2).replace('.',','):String(n).replace(/\B(?=(\d{3})+$)/g,' '));return['GBP','USD','JPY'].includes(cur)?SYM[cur]+t:`${t} ${SYM[cur]||cur}`};
+const money=(x,cur)=>{const n=x>=100?Math.round(x):Math.round(x*100)/100,t=(n%1?n.toFixed(2).replace('.',','):String(n).replace(/\B(?=(\d{3})+$)/g,' '));return['GBP','USD','JPY'].includes(cur)?SYM[cur]+t:`${t} ${SYM[cur]||cur}`};
 // Taux utilisé pour montrer les prix en euros ; la page peut le remplacer par celui du voyage.
 let TX=c=>TAUX[c]||1;
 const eu=(v,c=C.cur)=>!v||c==='EUR'||!TAUX[c]?'':` (${money(v/TX(c)<1?Math.round(v/TX(c)*100)/100:Math.round(v/TX(c)),'EUR')})`;

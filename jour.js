@@ -1,7 +1,7 @@
 // Le jour J : où on en est, à quelle heure partir, et l’itinéraire en un geste.
 // Transforme une journée déroulée en moments : départ, arrivée, fin.
-function moments(r,l,i){const V=VILLES[l.city],M=[];let tr=null;for(const o of r.out){if(o.tr){if(o.tr.exc===2)M.push({k:'retour',n:'Retour en ville',t:null,tr:o.tr,p:null});else tr=o.tr;continue}
-  if(o.p)M.push({k:'visite',id:o.p.id,ph:ph(o.p.id),n:o.p.n,x:o.p.x,p:o.p.p,t:o.t,fin:o.t+o.p.d,tr,s:`${dur(o.p.d)}, ${price(o.p)}`,ou:o.p.n+', '+V.n,book:o.p.book});
+function moments(r,l,i){const V=VILLES[l.city],M=[],S=sun(V,date(l,i));let tr=null;for(const o of r.out){if(o.tr){if(o.tr.exc===2)M.push({k:'retour',n:'Retour en ville',t:null,tr:o.tr,p:null});else tr=o.tr;continue}
+  if(o.p)M.push({k:'visite',id:o.p.id,ph:ph(vueA(o.p.id,o.t,S,o.p.d)),n:o.p.n,x:o.p.x,p:o.p.p,t:o.t,fin:o.t+o.p.d,tr,s:`${dur(o.p.d)}, ${price(o.p)}`,ou:o.p.n+', '+V.n,book:o.p.book});
   else if(o.free!==undefined){if(o.fin)continue;const n=o.lit===0&&o.lib==='soir'?nuit(l,i):null;M.push({k:'libre',ix:r.out.indexOf(o),n:n?'Temps libre à ton logement':'Temps libre',t:o.t,fin:o.t+o.free,tr,s:o.lib==='midi'?'Pour manger où tu veux et souffler':o.lib==='soir'?'Pour dîner où tu veux et te poser':'Pour souffler ou flâner',p:tr&&n?.p,ou:tr&&n?.hot?ouDort(n,V.n):''})}
   else if(o.home){const n=nuit(l,i);M.push({k:'retour',n:n?n.n:'Retour à ton logement',p:n?.p,t:o.t+o.home.m/60,fin:o.t+o.home.m/60,tr:o.home,s:'Fin de la journée',ou:n?.hot?ouDort(n,V.n):''})}
   if(o.p||o.free!==undefined)tr=null}
