@@ -607,7 +607,7 @@ $('latef').onsubmit=e=>{e.preventDefault();const l=L(),id=$('lp').value;if(!id)r
 $('go').onsubmit=e=>{e.preventDefault();Volets.ferme();if(tel()&&!$('where').value.trim())return Assist.ouvre(1);begin($('where').value,defF({start:$('when').value,n:+$('long').value,who:$('with').value}))};
 
 // --- Navigation
-const HOME=['accueil','destinations','ou-partir','fonctionnement','questions',''];
+const HOME=['accueil','destinations','ou-partir','fonctionnement','dormir-bien','questions',''];
 const PAGES=['voyages','sur-mesure','horaires','envies','dormir','creation','toutes','ville','magazine'],HAUTE=['ville','magazine'];
 const apiV={charge:loadVille,def:defF,date:()=>$('when').value||addD(today(),30)};
 async function route(){let k=location.hash.slice(1),arg='',mag=0;
@@ -620,7 +620,7 @@ async function route(){let k=location.hash.slice(1),arg='',mag=0;
 let VIL='';
 function montre(k){const av=view;view=k;const trip=VIEWS.some(v=>v[0]===k),page=PAGES.includes(k);$('home').hidden=trip||page;$('trip').hidden=!trip;for(const p of PAGES)$(p).hidden=p!==k;document.body.classList.toggle('chez',!trip&&!page);document.body.dataset.ton=k==='sur-mesure'?'nuit':['voyages','toutes','creation'].includes(k)?'':'jour';document.body.dataset.sol=k==='ville'?teinte(VIL):trip&&TR?teinte(base(L())||L().city):'';if(k==='ville')$('vbar').append($('go'));else if($('go').parentElement!==$('gobox')){Volets.ferme();$('gobox').append($('go'))}if(k!=='ville'){vj++;VID=null;clearInterval(vTic)}document.body.classList.toggle('voyage',trip);document.body.dataset.vue=k||'accueil';$('bnav').hidden=!trip;{const r=!trip&&(!page||['toutes','ville','voyages'].includes(k)),ou=k==='ville'?'toutes':['toutes','voyages','ou-partir'].includes(k)?k:'accueil';$('rnav').hidden=!r;document.body.classList.toggle('racine',r);$('rnav').querySelectorAll('a').forEach(a=>a.hash==='#'+ou?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
  {const c=$('nav').querySelector('.cta'),h=page&&!['ville','toutes'].includes(k);c.textContent=h?'Accueil':'Mes voyages';c.href=h?'#accueil':'#voyages'}if(k==='voyages')voyages();if(k==='dormir')dormir();if(k==='horaires')horaires();if(k==='toutes')pageToutes();if(k==='magazine')pageMag();if(k==='ville'){const d=dests().find(x=>x.k===VIL);$('where').value=d.n;majBarre();pageVille(VIL,apiV)}if(!trip&&!page)repriseAccueil();if(!trip)vuVue='';if(trip)draw();barre();
- const el=HOME.includes(k)&&k!=='accueil'&&k?$(k):null;if(el)el.scrollIntoView();else if(trip&&av!==null&&!VIEWS.some(v=>v[0]===av)){if(situe(TR).iso)$('tabs').scrollIntoView({behavior:'instant'});else scrollTo({top:0,behavior:'instant'})}else if(trip&&tel()&&av!==k)scrollTo({top:0,behavior:'instant'});else if(trip&&scrollY>$('trip').offsetTop+200)$('tabs').scrollIntoView();else if(!trip)scrollTo({top:0,behavior:'instant'})}
+ const el=HOME.includes(k)&&k!=='accueil'&&k?$(k):null;if(el)el.scrollIntoView({behavior:HOME.includes(av)?'auto':'instant'});else if(trip&&av!==null&&!VIEWS.some(v=>v[0]===av)){if(situe(TR).iso)$('tabs').scrollIntoView({behavior:'instant'});else scrollTo({top:0,behavior:'instant'})}else if(trip&&tel()&&av!==k)scrollTo({top:0,behavior:'instant'});else if(trip&&scrollY>$('trip').offsetTop+200)$('tabs').scrollIntoView();else if(!trip)scrollTo({top:0,behavior:'instant'})}
 addEventListener('hashchange',route);
 // La barre du haut devient pleine quand on quitte la grande photo de l’accueil
 function barre(){$('nav').classList.toggle('plein',(!$('home').hidden||HAUTE.includes(view))&&scrollY>innerHeight*.72)}
@@ -628,6 +628,8 @@ function barre(){$('nav').classList.toggle('plein',(!$('home').hidden||HAUTE.inc
 function repriseAccueil(){const l=Object.values(ALL).map(t=>{try{return{t,s:situe(t)}}catch{return{t,s:{}}}}).filter(x=>x.s.iso||x.s.dans).sort((a,b)=>(a.s.dans||0)-(b.s.dans||0)),x=l[0];$('repr').hidden=!x;if(x)put('repr',h`<button type="button" class="q" data-reprendre="${x.t.id}"><span>${x.s.iso?'En ce moment':'Prochain départ'}</span><b>${x.t.nom}, ${situeTxt(x.t)}</b>${ic('cap')}</button>`)}
 $('tq').addEventListener('input',pageToutes);addEventListener('scroll',barre,{passive:true});addEventListener('resize',()=>trait($('tabl'),$('tabl').querySelector('[aria-current]')));
 const lic=l=>{const m=l.match(/^CC (BY(?:-SA)?) ([\d.]+)/);return m?`https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/`:l==='Unsplash'?'https://unsplash.com/?utm_source=voyajour&utm_medium=referral':l==='CC0'?'https://creativecommons.org/publicdomain/zero/1.0/':''};
+// La lune du pied de page, avec la phase du jour
+put('flune',astre());regle($('flune'),{k:'nuit',t:new Date().getHours()});
 $('cred').closest('details').addEventListener('toggle',async()=>{if($('cred').children.length)return;const L=Object.values(PH).filter(p=>!p.file).map(p=>[p.t,p.by,p.lic,p.page,p.prof]);try{L.push(...await(await fetch('credits.json')).json())}catch{}const vu=new Set();put('cred',L.filter(x=>x[3]&&!vu.has(x[3])&&vu.add(x[3])).map(([t,by,l,u,pr])=>h`<li>${ext(u,t,'')}, ${pr?ext(pr,by,''):by}, ${ext(lic(l),l,'')||l}</li>`))});
 
 const start=async s=>{let o=null;try{o=JSON.parse(localStorage.getItem('viree2'))}catch{}ALL=o?.ALL||{};if(SOLO){await ready.as;SV.as?.range(new Set(Object.values(ALL).flatMap(t=>(t.photos||[]).map(p=>p.id))))}
