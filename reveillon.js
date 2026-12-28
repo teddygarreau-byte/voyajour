@@ -36,4 +36,4 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-rvl],[data
  if(x.resa)return ficheRvl('2026-12-31');
  if(x.rvl){const f=a.closest('.rvj');ficheRvl(x.rvl);if(f)$('drvl').querySelector(`.rvj [data-rvl="${x.rvl}"]`)?.focus({preventScroll:true});return}
  const l=L(),j=+x.rvput,d=l.days[j];if(d.eve&&d.lock?.includes(d.eve))return toast('Ta soirée du 31 est bloquée. Débloque-la d’abord dans le planning.');
- $('drvl').close();day=j;change('Parliament Hill est dans ton 31 décembre',()=>{d.eve='nyeh'});if(view!=='planning')location.hash='planning';setTimeout(()=>$('tl').querySelector('[data-id=nyeh]')?.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'}),60)});
+ $('drvl').close();day=j;change('Parliament Hill est dans ton 31 décembre',()=>{d.eve='nyeh'});if(view!=='planning'||TOUT)location.hash='planning';setTimeout(()=>$('tl').querySelector('[data-id=nyeh]')?.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'}),60)});
