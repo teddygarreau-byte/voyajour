@@ -4,7 +4,7 @@ Object.assign(IC,{lune:'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z',ici:'M12 2v3M12 19v3
 
 // --- Le bon moment
 const QUAND={tot:['temps','Tôt, avant la foule','tôt le matin'],matin:['temps','Le matin, comme conseillé','le matin'],aprem:['temps','L’après-midi, comme conseillé','l’après-midi'],fin:['temps','En fin de journée','en fin de journée'],couchant:['temps','','au coucher du soleil'],soir:['lune','À la nuit tombante','à la nuit tombante'],nuit:['lune','Une fois la nuit tombée','une fois la nuit tombée'],bord:['temps','À l’écart de la foule','tôt le matin ou en fin de journée']};
-const bonMoment=(l,o,iso)=>o.p.exc?null:auBon(o.p,o.t,hours(l,o.p,iso),sun(C,iso));
+const bonMoment=(l,o,iso)=>o.p.exc||l.mien&&l.rg?.[o.p.id]?.m?null:auBon(o.p,o.t,hours(l,o.p,iso),sun(C,iso));
 const puceMoment=(l,o,iso)=>{if(bonMoment(l,o,iso)!==true)return'';const[i,t]=QUAND[o.p.mo];return h`<span>${ic(i)}${t||`Coucher du soleil à ${fmt(sun(C,iso).down)}`}</span>`};
 // À contre-moment : on le dit, avec l'heure conseillée et de quoi corriger d'un geste
 function horsMoment(l,o,iso){if(rdv(l,o.p.id,iso))return'';if(bonMoment(l,o,iso)!==false)return'';const S=sun(C,iso),w=creneau(o.p,hours(l,o.p,iso),S),v=w&&(viser(o.p,hours(l,o.p,iso),S)||w[0]),lk=l.days[day].lock?.includes(o.p.id);

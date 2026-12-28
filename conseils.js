@@ -1,0 +1,25 @@
+// Conseiller un échange entre deux jours quand il fait gagner du trajet. Rien ne bouge sans un oui, et un non est retenu.
+const GAIN_MIN=15;let ECH={k:'',v:null,t:0};
+const cleE=l=>[TR.id,leg,l.city,JSON.stringify(l.days.map(d=>[d.ids,d.eve,d.lock])),JSON.stringify([l.rg,l.hb,l.ech,l.f,l.log]),TR.done.join()].join('|');
+// Ce qu'on a le droit de proposer de bouger : ni réservé, ni à heure fixe, ni un repas ou un rendez-vous
+const bougeE=(l,id)=>{const p=C.B[id];return!!p&&!fixeA(l,id)&&!p.at&&!p.exc&&!REV.has(id)&&!(p.moi&&(!p.adr||p.rep||p.soi||p.eat||p.mid))&&!l.days.some(d=>d.lock?.includes(id)&&!p.moi)};
+// Le tour d'une journée, à vol d'oiseau puis converti en minutes : assez juste pour trier les idées, bien plus rapide que de tout ranger
+function tourE(l,ids,M){if(!ids.length)return 0;const h='~',m=(a,b)=>{const k=a<b?a+'|'+b:b+'|'+a;return M[k]??=(()=>{const A=a===h?M.h:C.B[a].p,B=b===h?M.h:C.B[b].p;return travel(A,B,l.f).m})()};let r=[...ids],p=h,t=0;while(r.length){let b=0;r.forEach((x,i)=>{if(m(p,x)<m(p,r[b]))b=i});t+=m(p,r[b]);p=r.splice(b,1)[0]}return t+m(p,h)}
+// Rend {x, a, b, y, g, pres} : mettre x (jour a) au jour b, et y en échange s'il y en a un. g : les minutes gagnées
+function chercheE(l){use(l);const n=l.days.length;if(!l.mien||n<2)return null;const J=l.days.map(d=>[...d.ids,d.eve].filter(Boolean)),R=runs(l),non=new Set(l.ech||[]),H=l.days.map((_,i)=>litDu(l,i)),Mx=H.map(h=>({h})),T=J.map((ids,i)=>tourE(l,ids,Mx[i])),V=[],bon=J.map(ids=>ids.filter(x=>bougeE(l,x)));
+ const va=(x,b)=>ouvertJ(l,C.B[x],b)&&(!l.rg?.[x]?.m||!nonMoment(l,C.B[x],b,l.rg[x].m))&&!J[b].some(y=>C.B[y].exc);
+ for(let a=0;a<n;a++)for(const x of bon[a])for(let b=0;b<n;b++){if(a===b||!va(x,b))continue;
+  if(J[a].length>1&&J[b].length&&!non.has(x+'>'+b)){const g=T[a]+T[b]-tourE(l,J[a].filter(z=>z!==x),Mx[a])-tourE(l,[...J[b],x],Mx[b]);if(g>=GAIN_MIN-4)V.push({x,a,b,g})}
+  if(b>a)for(const y of bon[b]){if(!va(y,a)||non.has([x,y].sort().join('<>')))continue;const g=T[a]+T[b]-tourE(l,[...J[a].filter(z=>z!==x),y],Mx[a])-tourE(l,[...J[b].filter(z=>z!==y),x],Mx[b]);if(g>=GAIN_MIN)V.push({x,a,b,y,g:g-4})}}
+ V.sort((p,q)=>q.g-p.g);let m=null;const mal=(Q,i,r)=>r.out.filter(e=>e.p&&suiteMoment(Q,i,e.p,e)?.ko).length,moins=(Q,i,r)=>r.out.filter(e=>e.p&&bonMoment(Q,e,date(Q,i))===false).length;
+ for(const v of V.slice(0,8)){if(m&&v.g<m.w-12)break;const Q={...l,days:l.days.map(d=>({...d}))},{x,a,b,y}=v,ote=(i,z)=>{const d=Q.days[i];Q.days[i]={...d,late:null,ids:d.ids.filter(w=>w!==z),eve:d.eve===z?null:d.eve,lock:(d.lock||[]).filter(w=>w!==z)}},met=(i,z)=>{Q.days[i]={...Q.days[i],ids:[...Q.days[i].ids,z]}};ote(a,x);if(y)ote(b,y);met(b,x);if(y)met(a,y);
+  const ra=ranger(Q,a),rb=ranger(Q,b);if(!ra.ok&&R[a].ok||!rb.ok||!ra.ok&&!rb.ok)continue;const g=R[a].mv+R[b].mv-ra.mv-rb.mv;const w=g-10*Math.max(0,moins(Q,a,ra)+moins(Q,b,rb)-moins(l,a,R[a])-moins(l,b,R[b]));/* Le moment choisi par le voyageur ne se négocie pas ; un lieu moins beau à cette heure-là, si le gain en vaut la peine */if(w<GAIN_MIN||mal(Q,a,ra)+mal(Q,b,rb)>mal(l,a,R[a])+mal(l,b,R[b]))continue;if(!m||w>m.w)m={x,a,b,y,g,w}}
+ use(l);if(!m)return null;const pr=J[m.b].filter(z=>z!==m.y).map(z=>({z,m:travel(C.B[m.x].p,C.B[z].p,l.f).m})).sort((p,q)=>p.m-q.m)[0];return{...m,g:Math.round(m.g/5)*5,pres:pr&&pr.m<=15?pr:null}}
+// Le conseil du moment. S'il n'est pas encore calculé, on le cherche après l'affichage, puis on l'ajoute là où il va.
+function conseilE(l){if(!l.mien)return null;const k=cleE(l);if(ECH.k===k)return ECH.v;clearTimeout(ECH.t);ECH={k:'',v:null,t:setTimeout(()=>{if(!TR)return;const l=L();if(!l.mien||cleE(l)!==k)return;let v=null;try{v=chercheE(l)}catch{}use(l);ECH={k,v,t:0};if(v&&(view==='composer'||view==='planning'))poseE()},view==='composer'?260:420)};return null}
+function carteE(l,i){const v=conseilE(l);if(!v||v.a!==i&&(v.b!==i||view==='composer'))return'';const N=x=>C.B[x].n,J=j=>lab(date(l,j)).split(' ').slice(0,2).join(' ');
+ return h`<div class="ech">${ic('refaire')}<p><b>${v.y?`Échange ${N(v.x)} contre ${N(v.y)}`:`Mets ${N(v.x)} le ${J(v.b)}`} : ${v.g} min de trajet en moins.</b> ${v.y?`${N(v.x)} passe au ${J(v.b)}, ${N(v.y)} au ${J(v.a)}.`:v.pres?v.pres.m?`À ${v.pres.m} min de là : ${N(v.pres.z)}.`:`Juste à côté : ${N(v.pres.z)}.`:''}</p><div><button type="button" class="b" data-ech="oui">${v.y?'Échanger':'Déplacer'}</button><button type="button" class="q" data-ech="non">Non merci</button></div></div>`}
+// Sur la page des journées, sous les activités du jour concerné ; sur le planning, au-dessus de la journée
+function poseE(){document.querySelectorAll('[data-ej]').forEach(w=>put(w,h`${carteE(L(),+w.dataset.ej)}`))}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ech]');if(!a||!TR||!ECH.v)return;const l=L(),v=ECH.v;if(a.dataset.ech==='non'){l.ech=[...(l.ech||[]),v.y?[v.x,v.y].sort().join('<>'):v.x+'>'+v.b].slice(-40);save();ECH={k:'',v:null,t:0};poseE();return}
+ change(v.y?'C’est échangé':`${C.B[v.x].n} passe au ${lab(date(l,v.b))}`,()=>{mettreJour(l,v.x,v.b);if(v.y)mettreJour(l,v.y,v.a)})});
