@@ -1,5 +1,5 @@
 // La création peut s'arrêter en route : on revient en arrière sans rien perdre, et une page rechargée reprend au même endroit.
-const PAS_=['dormir','horaires','envies'],CB='viree-brouillon';
+const PAS_=['dormir','horaires','facon','envies'],CB='viree-brouillon';
 const litB=()=>{try{const b=JSON.parse(localStorage.getItem(CB));if(b?.v!==1)return null;if(b.w?.[1]<today()||diffD(b.t,today())>21){oublieB();return null}return b}catch{return null}};
 const oublieB=()=>{try{localStorage.removeItem(CB)}catch{}};
 // Ce qu'on a commencé à répondre. Les villes écrites à la demande ne sont pas gardées : leur guide n'existe pas encore.
@@ -13,7 +13,8 @@ async function repriseB(){const b=litB(),p=b?.p;if(!p)return false;try{const id=
 function reprendChoix(p,av){if(!av||!p.id||av.id!==p.id||av.leg)return false;const g=av.f;p.log=av.log;p.votes=av.votes;for(const k of['pace','bud','acc'])p.f[k]=g[k];if(!g.flou){for(const k of['arrM','arrT','depM','depT','aA','aD','sac','ci'])p.f[k]=g[k];delete p.f.flou}p.f=times(p.f,p.id,p.log);return true}
 let ROUV=0,avR=0;
 function retourPas(){const p=PD;if(!p)return location.hash='accueil';
- if(view==='envies'){if(anim)return;if(!$('rf').hidden){di=Math.min(avR,DK.length-1);titresE();cards();garde();return entre([$('stack')],{dx:-34,pas:0,duration:300})}if(di>0){di--;cards();garde();return entre([$('stack')],{dx:-34,pas:0,duration:300})}return location.hash='horaires'}
+ if(view==='envies'){if(anim)return;if(!$('rf').hidden){di=Math.min(avR,DK.length-1);titresE();cards();garde();return entre([$('stack')],{dx:-34,pas:0,duration:300})}if(di>0){di--;cards();garde();return entre([$('stack')],{dx:-34,pas:0,duration:300})}return location.hash=p.id?'facon':'horaires'}
+ if(view==='facon')return location.hash='horaires';
  if(view==='horaires'&&p.f.n>1)return location.hash='dormir';
  ROUV=1;location.hash='accueil'}
 // Première étape : on retrouve la recherche telle qu'on l'a laissée

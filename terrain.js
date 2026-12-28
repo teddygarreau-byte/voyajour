@@ -8,7 +8,7 @@ const bonMoment=(l,o,iso)=>o.p.exc?null:auBon(o.p,o.t,hours(l,o.p,iso),sun(C,iso
 const puceMoment=(l,o,iso)=>{if(bonMoment(l,o,iso)!==true)return'';const[i,t]=QUAND[o.p.mo];return h`<span>${ic(i)}${t||`Coucher du soleil à ${fmt(sun(C,iso).down)}`}</span>`};
 // À contre-moment : on le dit, avec l'heure conseillée et de quoi corriger d'un geste
 function horsMoment(l,o,iso){if(rdv(l,o.p.id,iso))return'';if(bonMoment(l,o,iso)!==false)return'';const S=sun(C,iso),w=creneau(o.p,hours(l,o.p,iso),S),v=w&&(viser(o.p,hours(l,o.p,iso),S)||w[0]),lk=l.days[day].lock?.includes(o.p.id);
- return h`<p class="mom">${ic(QUAND[o.p.mo][0])}<span>${w||o.p.mo==='bord'?h`Mieux ${QUAND[o.p.mo][2]}${v?`, vers ${fmt(Math.round(v*6)/6)}`:''}.`:h`Ses horaires ce jour-là ne permettent pas d’y aller ${QUAND[o.p.mo][2]}.`} ${lk?'':h`<button type="button" class="lnk" data-caler="${o.p.id}">Mettre à la bonne heure</button>`}</span></p>`}
+ return h`<p class="mom">${ic(QUAND[o.p.mo][0])}<span>${w||o.p.mo==='bord'?h`Mieux ${QUAND[o.p.mo][2]}${v?`, vers ${fmt(Math.round(v*6)/6)}`:''}.`:h`Ses horaires ce jour-là ne permettent pas d’y aller ${QUAND[o.p.mo][2]}.`} ${lk||l.mien?'':h`<button type="button" class="lnk" data-caler="${o.p.id}">Mettre à la bonne heure</button>`}</span></p>`}
 // Toutes les étapes du voyage à contre-moment : [jour, id]
 const contreMoment=l=>runs(l).flatMap((r,i)=>r.out.filter(o=>o.p&&!l.days[i].lock?.includes(o.p.id)&&!l.days[i].tant?.includes(o.p.id)&&bonMoment(l,o,date(l,i))===false).map(o=>[i,o.p.id]));
 function remetsHeures(l,liste){const avant=new Set(liste.map(x=>x[1]));for(let k=0;k<3&&liste.length;k++){for(const[,id]of liste){const j=l.days.findIndex(d=>d.ids.includes(id)||d.eve===id);if(j>=0)caler(l,j,id)}liste=contreMoment(l)}
@@ -55,12 +55,12 @@ function boiteLibre(l,r,i){const x=ideesLibre(l,r,i);IDEES=x.l;use(l);
 function autreIdee(l,k,tour){const d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id],iso=date(l,day),S=sun(C,iso),no=taken(l,-1);if(!a)return null;const cl=coeur(d),kind=k==='e'?'e':a.exc?'exc':'d',vus=tour?[]:d.no||[];
  const c=pool(l,day,kind,-1).filter(p=>!no.has(p.id)&&!vus.includes(p.id)).map(p=>{const o=k==='e'?{...d,eve:p.id}:{...d,ids:d.ids.with(k,p.id)},r=run(l,day,o),e=r.out.find(x=>x.p?.id===p.id);if(!r.ok||!e||bonMoment(l,e,iso)===false)return null;const dist=km(a.p,p.p),pres=p.z===a.z||dist<1.6;return{o,p,loin:!pres&&!a.exc,v:rate(l,day,o,cl)-dist*1.2+(pres?6:0)+(p.t[0]===a.t[0]?1:0)}}).filter(x=>x&&x.v>-1e8&&(!x.loin||km(a.p,x.p.p)<9||a.exc)).sort((x,y)=>y.v-x.v);
  return c[0]||null}
-function remplace(k){const l=L(),d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id];if(!a)return false;if(d.lock?.includes(id)){toast(a.moi?'C’est ton étape : elle garde sa place.':'Étape bloquée. Débloque-la pour la changer.');return false}
+function remplace(k){const l=L(),d=l.days[day],id=k==='e'?d.eve:d.ids[k],a=C.B[id];if(!a)return false;if(a.moi||d.lock?.includes(id)){toast(a.moi?'C’est ton étape : elle garde sa place.':'Étape bloquée. Débloque-la pour la changer.');return false}
  let x=autreIdee(l,k),tour=0;if(!x&&d.no?.length){x=autreIdee(l,k,1);tour=1}if(!x){toast('Rien d’autre ne tient à cette heure-là.');return false}
  change(`${x.p.n} remplace ${a.n}${x.loin?', un peu plus loin':''}`,()=>{l.days[day]={...x.o,no:tour?[id]:[...new Set([...(d.no||[]),id])]}});return x.p.id}
 // Plus de place : le lieu quitte les dates du voyage, et une autre idée prend son créneau
 function plusDePlace(id){const l=L(),p=C.B[id];if(!p)return;const j0=day,L2=[],noms=[],pris=[];
- l.days.forEach((d,i)=>{const k=d.eve===id?'e':d.ids.indexOf(id);if(k===-1)return;day=i;const x=autreIdee(l,k)||autreIdee(l,k,1),ok=x&&!pris.includes(x.p.id);if(ok){noms.push(x.p.n);pris.push(x.p.id)}
+ l.days.forEach((d,i)=>{const k=d.eve===id?'e':d.ids.indexOf(id);if(k===-1)return;day=i;const x=l.mien?null:autreIdee(l,k)||autreIdee(l,k,1),ok=x&&!pris.includes(x.p.id);if(ok){noms.push(x.p.n);pris.push(x.p.id)}
   const o=ok?x.o:k==='e'?{...d,eve:null}:{...d,ids:d.ids.filter(y=>y!==id)};L2.push([i,{...o,late:null,lock:(d.lock||[]).filter(y=>y!==id)}])});day=j0;
  change(noms.length?`${p.n} : complet. ${noms.join(' et ')} à la place`:L2.length?`${p.n} : complet, retiré de ton planning`:`${p.n} : complet, plus proposé à ces dates`,()=>{(l.plein??={})[id]=[l.f.start,date(l,l.f.n-1)];for(const[i,o]of L2)l.days[i]=o;Partis.met(id);if(l.hb)delete l.hb[id];TR.done=TR.done.filter(y=>y!=='b-'+id)})}
 function encorePlace(id){const l=L();change(`${C.B[id].n} : de nouveau proposé`,()=>{(l.plein??={})[id]=0})}

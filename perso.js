@@ -1,5 +1,7 @@
 // Une étape à soi : un resto, des amis, un spectacle. Elle a son heure, et la journée se range autour comme pour un billet.
 // Elle est gardée avec le voyage (L.plus, moi:1). Le site ne la propose jamais, ne la remplace pas et ne la déplace pas.
+// Sans heure donnée, le nom dit souvent si c'est plutôt le soir
+const SOIR_=/\b(d[iî]n[eé]|soir|ap[eé]ro|verre|bars?\b|pubs?\b|concert|club|bo[iî]te|f[eê]te|ballet|op[eé]ra|th[eé][aâ]tre|spectacle|cocktail)/i;
 const REPAS_=/\b(resto|restau|d[iî]n[eé]|d[ée]j(?![àa]\b|à)|brunch|petit.d[ée]j|pizz|burger|sushi|brasserie|bistro|manger|repas|lunch|dinner|afternoon tea)/i;
 const DUREES=[[.5,'30 min'],[1,'1 h'],[1.5,'1h30'],[2,'2 h'],[2.5,'2h30'],[3,'3 h'],[4,'4 h'],[6,'6 h']];
 // Le guide de la ville, avec les étapes du voyageur en plus. Deux séjours dans la même ville gardent chacun les leurs.
@@ -18,30 +20,32 @@ let MOI=null,MQ=null;// l'étape qu'on écrit : {id, q, lieu, vu}
 const lisT=v=>{if(!/^\d\d:\d\d/.test(v))return null;const t=hm(v);return t<4?t+24:t};
 // L'heure proposée : le soir s'il est libre, sinon le midi
 function heureLibre(l){const B=bounds(l,day),d=l.days[day],m=runs(l)[day].out.find(o=>o.lib==='midi');use(l);return B.b>=21&&!d.eve?20:m?Math.ceil(Math.max(m.t,B.a+.6)*4)/4:Math.min(Math.max(B.a+1,15),Math.max(B.a,B.b-2))}
-function ficheMoi(id,t0){const l=L(),p=id&&C.B[id],x=id&&l.hb?.[id],iso=x?.[0]||date(l,day),t=x?x[1]:t0??heureLibre(l),d=p?.d||(t>=18?2:1.5);if($('fiche').open)$('fiche').close();
+function ficheMoi(id,t0,o={}){const l=L(),p=id&&C.B[id],x=id&&l.hb?.[id],iso=x?.[0]||date(l,day),t=x?x[1]:t0??heureLibre(l),d=p?.d||(t>=18?2:1.5);if($('fiche').open)$('fiche').close();
  MOI={id:p?id:null,lieu:p?.adr?{q:p.adr,p:p.p,adr:p.adr,ap:p.ap}:null,vu:!!p};
  put('dmoi',h`<div class="vt"><h2 id="dmt">${p?'Modifier ton étape':'Ajoute ton étape'}</h2><button type="button" class="b" data-ferme>Fermer</button></div><form id="mof" autocomplete="off">
- <div><label for="mon">C’est quoi ?</label><input id="mon" maxlength="60" required value="${p?.n||''}" placeholder="Dîner, verre avec des amis, concert"></div>
+ <div><label for="mon">C’est quoi ?</label><input id="mon" maxlength="60" required value="${p?.n||o.n||''}" placeholder="Dîner, verre avec des amis, concert"></div>
  <div class="fine trio">${l.f.n>1?h`<div><label for="moj">Jour</label><select id="moj">${l.days.map((_,i)=>h`<option value="${date(l,i)}" ${date(l,i)===iso?h`selected`:''}>${short(date(l,i)).replace(/^(...)\S*/,'$1.')}</option>`)}</select></div>`:h`<input type="hidden" id="moj" value="${iso}">`}<div><label for="mot">À quelle heure ?</label><input id="mot" type="time" required value="${hhmm(t)}"></div><div><label for="mod">Combien de temps ?</label><select id="mod">${DUREES.map(([v,n])=>h`<option value="${v}" ${v===d?h`selected`:''}>${n}</option>`)}</select></div></div>
+ ${l.mien?h`<label class="case"><input type="checkbox" id="moh" ${p?x?'':h`checked`:o.sans?h`checked`:''}><span><b>Peu importe l’heure</b><small>On la met au meilleur moment de la journée.</small></span></label>`:''}
  <div><label for="moa">Adresse ou lieu, si tu l’as</label><input id="moa" maxlength="120" role="combobox" aria-expanded="false" aria-controls="moq" aria-autocomplete="list" aria-describedby="mox" autocomplete="off" value="${p?.adr||''}" placeholder="Nom du lieu, rue ou station"><ul id="moq" class="sga" role="listbox" aria-label="Endroits trouvés" hidden></ul><p class="meta" id="mox">Sans adresse, on compte les trajets depuis ton logement.</p></div>
  <label class="case"><input type="checkbox" id="mom" ${p?.eat||p?.mid?h`checked`:''}><span><b>J’y mange</b><small>On ne te garde pas de temps libre en plus pour ce repas.</small></span></label>
  <p class="err" id="moo" role="alert"></p><div class="acts"><button class="go">${p?'Enregistrer':'Ajouter à mon voyage'}</button>${p?h`<button type="button" class="q" data-xmoi="${id}">Retirer</button>`:''}</div></form>`);
  if(base(l))MQ=champAdr($('moa'),$('moq'),{id:base(l),c:ctxL(l),sur:f=>{MOI.lieu={q:$('moa').value.trim(),p:f.p,adr:[f.n,f.adr].filter(Boolean).join(', '),ap:f.ap||''}}});else MQ=null;
- $('mon').oninput=()=>{if(!MOI.vu)$('mom').checked=REPAS_.test($('mon').value)};$('mom').onchange=()=>MOI.vu=true;
- $('dmoi').showModal();$('dmoi').scrollTop=0;if(!p)$('mon').focus({preventScroll:true})}
-async function noteMoi(){const l=L(),t=TR,m=MOI,n=str($('mon').value,60),iso=$('moj').value,h_=lisT($('mot').value),q=str($('moa').value,120),d=+$('mod').value,mange=$('mom').checked,dit=x=>$('moo').textContent=x,b=$('mof').querySelector('.go');
- if(!n)return $('mon').focus();if(h_===null)return $('mot').focus();dit('');MQ?.ferme();let lieu=q&&m.lieu?.q===q?m.lieu:null;
+ $('mon').oninput=()=>{if(!MOI.vu)$('mom').checked=REPAS_.test($('mon').value)};$('mom').onchange=()=>MOI.vu=true;if(l.mien){const m=()=>{const z=$('mot'),v=$('moh').checked;z.disabled=v;z.parentElement.hidden=v};$('moh').onchange=m;m()}if(o.n)$('mon').oninput();
+ $('dmoi').showModal();$('dmoi').scrollTop=0;if(!p&&!(o.n&&tel()))$('mon').focus({preventScroll:true})}
+async function noteMoi(){const l=L(),t=TR,m=MOI,n=str($('mon').value,60),iso=$('moj').value,sans=!!$('moh')?.checked,h_=sans?null:lisT($('mot').value),q=str($('moa').value,120),d=+$('mod').value,mange=$('mom').checked,dit=x=>$('moo').textContent=x,b=$('mof').querySelector('.go');
+ if(!n)return $('mon').focus();if(h_===null&&!sans)return $('mot').focus();dit('');MQ?.ferme();let lieu=q&&m.lieu?.q===q?m.lieu:null;
  if(q&&!lieu){const av=b.textContent;b.disabled=true;b.textContent='On cherche l’adresse...';
   try{const y=await trouveLogis(base(l),ctxL(l),q);if(TR!==t||MOI!==m||!$('dmoi').open)return;if(y?.choix){dit('Il y en a plusieurs. Choisis le bon dans la liste.');return MQ?.propose(y.choix)}if(!y||km(y.p,C.c)>(C.car?400:80)){dit('On ne trouve pas cet endroit. Essaie avec la rue ou la station, ou laisse vide.');return $('moa').focus()}lieu={q,p:y.p,adr:[y.n,y.adr].filter(Boolean).join(', '),ap:y.ap||''}}
   catch(z){return dit((z.msg||'La recherche d’adresse ne répond pas.')+' Tu peux laisser vide et la préciser plus tard.')}finally{b.disabled=false;b.textContent=av}}
- use(l);const j=l.days.findIndex((_,i)=>date(l,i)===iso),B=bounds(l,j);if(!j)B.a=l.f.arr;if(h_<B.a-.01||h_>B.b+(j<l.f.n-1?4:0)-.25)return dit(j&&j<l.f.n-1?'Choisis une heure dans la journée.':!j&&h_<B.a?`Ce jour-là, tu n’es en ville qu’à partir de ${fmt(B.a)}.`:`Ce jour-là, tu quittes la ville vers ${fmt(B.b)}.`);
- const p=lieu?.p||litDu(l,j),id=m.id||'moi-'+newId().slice(1),x={id,n,z:zoneDe(p),p,d,c:0,w:4,t:[],hh:{a:0,b:30,off:[]},x:'',u:'',k:'b',man:1,moi:1,adr:lieu?.adr||'',...(lieu?.ap?{ap:lieu.ap}:{}),...(mange?h_>=16?{eat:1}:{mid:1}:{})};let r;$('dmoi').close();
+ use(l);const j=l.days.findIndex((_,i)=>date(l,i)===iso),B=bounds(l,j);if(!j)B.a=l.f.arr;if(!sans&&(h_<B.a-.01||h_>B.b+(j<l.f.n-1?4:0)-.25))return dit(j&&j<l.f.n-1?'Choisis une heure dans la journée.':!j&&h_<B.a?`Ce jour-là, tu n’es en ville qu’à partir de ${fmt(B.a)}.`:`Ce jour-là, tu quittes la ville vers ${fmt(B.b)}.`);
+ const p=lieu?.p||litDu(l,j),id=m.id||'moi-'+newId().slice(1),x={id,n,z:zoneDe(p),p,d,c:0,w:4,t:[],hh:sans?{a:9,b:21,off:[]}:{a:0,b:30,off:[]},x:'',u:'',k:'b',man:1,moi:1,adr:lieu?.adr||'',...(lieu?.ap?{ap:lieu.ap}:{}),...(sans&&/petit.d[ée]j|breakfast/i.test(n)?{hh:{a:7,b:12,off:[]}}:mange?(sans?SOIR_.test(n):h_>=16)?{eat:1}:{mid:1,...(sans?{hh:{a:11.5,b:16.5,off:[]}}:{})}:{}),...(sans&&SOIR_.test(n)?{k:'e',hh:{a:17.5,b:30,off:[]}}:{})};let r;$('dmoi').close();
+ if(sans){change('',()=>{BILAN=null;poseLieu(l,x);if(l.hb)delete l.hb[id];mettreJour(l,id,j);day=j});return toast(`${n}, ${lab(iso)}`,true)}
  change('',()=>{BILAN=null;poseLieu(l,x);r=caleBillet(l,id,iso,h_);day=r.j;const Q=r.partis.map(([x,i])=>({id:x,j:i}));if(Q.length||!r.ok)BILAN={t:TR.id,g:leg,b:{id,iso,h:h_,ok:r.ok,q:Q}}});
  toast(`${n}, ${lab(iso)} à ${fmt(h_)}`,true);$('tl').querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})}
 document.addEventListener('submit',e=>{if(e.target.id!=='mof')return;e.preventDefault();noteMoi()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-perso],[data-xmoi],[data-fait]');if(!a||!TR)return;const x=a.dataset;
  if('perso'in x)return x.perso?ficheMoi(x.perso):ficheMoi(null,x.t?+x.t:undefined);
- if(x.xmoi){$('dmoi').close();const l=L();return change('Étape retirée',()=>{BILAN=null;l.days.forEach(d=>{d.ids=d.ids.filter(y=>y!==x.xmoi);if(d.eve===x.xmoi)d.eve=null});netPerso(l);if(valise(l)?.t>l.f.arr+.01)caleArrivee(l)})}
+ if(x.xmoi){$('dmoi').close();const l=L();return change('Étape retirée',()=>{BILAN=null;l.days.forEach(d=>{d.ids=d.ids.filter(y=>y!==x.xmoi);if(d.eve===x.xmoi)d.eve=null});netPerso(l);if(l.mien)rangerTout(l);else if(valise(l)?.t>l.f.arr+.01)caleArrivee(l)})}
  change(x.dit||'C’est noté',()=>{TR.done=[...new Set([...TR.done,x.fait])]})});
 
 // --- L'autorisation d'entrée : elle reste en haut du planning tant qu'elle n'est pas cochée, car sans elle on ne part pas
