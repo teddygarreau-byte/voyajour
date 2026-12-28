@@ -103,12 +103,16 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-facon],[da
  if('cpz'in x)return change('Page blanche, à toi de jouer',()=>{const fx=new Set(placesOf(l).filter(y=>fixeA(l,y)||C.B[y].moi||l.days.some(d=>d.lock?.includes(y))));l.mien=1;delete l.tri;BILAN=null;l.days=l.days.map(d=>({ids:d.ids.filter(y=>fx.has(y)),eve:fx.has(d.eve)?d.eve:null,rain:false,lock:d.lock||[]}));rangerTout(l)});
  if('cpi'in x){a.disabled=true;a.textContent='On cherche...';return setTimeout(()=>{const av=new Set(placesOf(l));change('',()=>{const w=(l.tri?.plus||[]).filter(y=>C.B[y]);if(w.length)metLibres(l,w);w.forEach(y=>av.add(y));l.mien=1;completer(l)});const n=placesOf(l).filter(y=>!av.has(y)).length;toast(n?`${n} idée${n>1?'s':''} ajoutée${n>1?'s':''}`:'Rien d’autre ne rentre sans bousculer tes journées',true)},60)}
  if('cpfin'in x){a.disabled=true;if(l.tri?.plus?.length)a.textContent='On organise...';return setTimeout(finCompo,l.tri?.plus?.length?60:0)}
- if(x.da)return agitA(x.da,x.k);
+ if((x.da||x.dax||'dam'in x)&&!JA)return;if(x.da)return agitA(x.da,x.k);
  if(x.dax){agitA(x.dax,'x');return $('dac').querySelector('button')?.focus({preventScroll:true})}
  if('dam'in x){const n=JA.q.trim(),j=JA.j;if(j>=0)day=j;JA.moi=1;$('dact').close();return ficheMoi(null,undefined,{n,sans:1})}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-vj]');if(a)JV=+a.dataset.vj});
 document.addEventListener('change',e=>{const id=e.target.dataset?.cj;if(!id||!TR||e.target.value==='')return;const l=L(),j=+e.target.value,p=C.B[id];change(j<0?`${p.n} : on lui cherchera un jour`:`${p.n} passe au ${lab(date(l,j))}`,()=>mettreJour(l,id,j));$('cpj').querySelector(`[data-cj="${CSS.escape(id)}"]`)?.focus({preventScroll:true})});
 document.addEventListener('input',e=>{if(e.target.id!=='daq'||!JA)return;JA.q=e.target.value;listeA();$('dal').scrollTop=0});
 // Entrée ajoute le premier résultat, et on peut taper le suivant
-document.addEventListener('keydown',e=>{if(e.target.id!=='daq'||e.key!=='Enter')return;e.preventDefault();if(!normQ(JA.q))return;const b=[...$('dal').querySelectorAll('[data-da]')].find(b=>!b.disabled&&b.dataset.k!=='x');(b||$('dal').querySelector('[data-dam]')).click()});
-$('dact').addEventListener('close',()=>{const j=JA?.j,m=JA?.moi;JA=null;if(!m&&view==='composer')$('cpj').querySelector(`[data-cpa="${j}"]`)?.focus({preventScroll:true})});
+document.addEventListener('keydown',e=>{if(e.target.id!=='daq'||e.key!=='Enter')return;e.preventDefault();if(!JA||!normQ(JA.q))return;const b=[...$('dal').querySelectorAll('[data-da]')].find(b=>b.dataset.k!=='x');
+ // Fermé ce jour-là : on le dit, on ne choisit pas un autre jour à sa place
+ if(b&&(b.disabled||+b.dataset.k!==JA.j)){const p=C.B[b.dataset.da],t=b.disabled?'':pasLa(L(),p,date(L(),JA.j));JA.dit=b.disabled?`${p.n} : ${low(b.querySelector('small').textContent)}.`:t==='pas ce jour-là'?`${p.n}, ce n’est pas ce jour-là.`:`${p.n} : ${t} ce jour-là.`;majA();JA.dit='';return}
+ (b||$('dal').querySelector('[data-dam]')).click()});
+// L'annonce de fermeture peut arriver après une réouverture rapide : on ne touche alors à rien
+$('dact').addEventListener('close',()=>{if($('dact').open)return;const j=JA?.j,m=JA?.moi;JA=null;if(!m&&view==='composer')$('cpj').querySelector(`[data-cpa="${j}"]`)?.focus({preventScroll:true})});
