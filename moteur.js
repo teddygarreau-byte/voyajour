@@ -49,11 +49,12 @@ function sun(c,iso){const k=c.id+iso;if(suns[k])return suns[k];const R=Math.PI/1
  const mid=(tr-Math.floor(diffD('2000-01-01',iso)))*24+12-0+tzoff(c.tz,iso);return suns[k]={up:mid-w/15,down:mid+w/15}}
 
 // Le bon moment d'un lieu ce jour-là : [au plus tôt, au plus tard] pour l'heure d'arrivée, ou null si ses horaires ne le permettent pas.
-function creneau(p,h,S){if(!p.mo||!h)return null;const[a,b]=h,d=p.d,D=S.down,w={tot:[a,Math.max(a+.75,10)],matin:[a,11.75],aprem:[13,D-.5],fin:[Math.min(D,b)-d-1,Math.min(D+.3,b)-d+.3],couchant:[D-d+.1,D-.2],soir:[D-d*.4,24],nuit:[D+.4,25]}[p.mo];if(!w)return null;w[0]=Math.max(a,w[0]);w[1]=Math.min(b-d,w[1]);return w[1]>=w[0]-.01?w:null}
+// La durée choisie par le voyageur ne change pas ce moment : on garde celle du guide (d0).
+function creneau(p,h,S){if(!p.mo||!h)return null;const[a,b]=h,d=p.d0||p.d,D=S.down,w={tot:[a,Math.max(a+.75,10)],matin:[a,11.75],aprem:[13,D-.5],fin:[Math.min(D,b)-d-1,Math.min(D+.3,b)-d+.3],couchant:[D-d+.1,D-.2],soir:[D-d*.4,24],nuit:[D+.4,25]}[p.mo];if(!w)return null;w[0]=Math.max(a,w[0]);w[1]=Math.min(b-p.d,w[1]);return w[1]>=w[0]-.01?w:null}
 // Est-ce que cette heure colle au conseil ? true, false, ou null si le lieu n'a pas de moment préféré
 function auBon(p,t,h,S){if(!p.mo)return null;if(p.mo==='bord')return h?t<=Math.max(h[0]+.75,10)||t+p.d>=S.down+.1:null;const w=creneau(p,h,S);return!!w&&t>=w[0]-.09&&t<=w[1]+.09}
 // L'heure à laquelle on vise d'arriver : on est là un peu avant le coucher du soleil, ou juste après la tombée de la nuit
-const viser=(p,h,S)=>{if(!/fin|aprem|couchant|soir|nuit/.test(p.mo||''))return 0;const w=creneau(p,h,S);return w?p.mo==='couchant'?Math.max(w[0],Math.min(w[1],S.down-p.d*.6)):w[0]:0};
+const viser=(p,h,S)=>{if(!/fin|aprem|couchant|soir|nuit/.test(p.mo||''))return 0;const w=creneau(p,h,S);return w?p.mo==='couchant'?Math.max(w[0],Math.min(w[1],S.down-(p.d0||p.d)*.6)):w[0]:0};
 // Un belvédère peut devenir la sortie du soir quand le soleil se couche tard
 const soirable=(p,S)=>/couchant|soir/.test(p.mo||'')&&S.down>18.75;
 const km=(a,b)=>Math.hypot((a[0]-b[0])*111.2,(a[1]-b[1])*111.2*Math.cos(a[0]*Math.PI/180));
@@ -92,20 +93,21 @@ const poidsA=(L,p)=>{const o=L.rg?.[p.id]?.o;return o>0?p.w+1000:o<0?.2:p.w};
 const PAUSE={midi:1.25,soir:1.5};
 // Jusqu'à combien d'heures de temps libre on accepte pour arriver au bon moment (coucher du soleil, nuit tombée)
 const ATTENTE=3;
-function run(L,i,dayo,creux=PAUSE.midi){
+// g : la place où la pause de midi doit rester (dayo.mi, posé par figeMidi)
+function run(L,i,dayo,creux=PAUSE.midi,g=null){
  const f=L.f,iso=date(L,i),{a,b}=bounds(L,i),out=[],S=sun(C,iso),home=dodo(L,i),from=i?dodo(L,i-1):home,mL=C.late?13.25:12,mD=C.late?20.5:19;
  const sl=L.sl?.[iso],sans=k=>!!sl?.includes(k);/* les temps libres que le voyageur a enlevés (libre.js) */const q0=C.B[dayo.ids[0]],b0=q0&&rdv(L,q0.id,iso),tt=!i?a:b0?Math.min(a,b0-(q0.exc?q0.tr?.[0]||60:from?travel(from,q0.p,f).m:0)/60):q0?.mo==='tot'&&!L.deb?.[iso]?Math.min(a,9):a;const nuit_=i<f.n-1&&[...dayo.ids,dayo.eve].some(x=>C.B[x]?.moi)?5:0;let t=tt,pos=from,ok=true,midi=sans('midi')||a>=mL+2||/* Parti à midi ou après, par choix : on a déjà mangé */i>0&&L.deb?.[iso]>=mL||!i&&a>=mL+.9&&valise(L)?.att>=1||b<mL+1.5,wait=0,mv=0,dep=tt,tard=0;
  const visit=(p,min=0)=>{const h_=hours(L,p,iso),bi=rdv(L,p.id,iso),h=bi?[bi,Math.max(h_?h_[1]:0,bi+p.d)]:h_,late=dayo.late?.id===p.id?dayo.late.m/60:0,mo=veutA(L,p,i),mn=Math.max(min,mo&&mo.m!=='matin'?mo.a:0),tr=p.exc?{m:p.tr?.[0]||60,h:p.tr?.[1]||C.mv,exc:1}:pos?travel(pos,p.p,f):{m:0},arr=t+tr.m/60+late,vi=mn||mo||p.exc||bi?0:viser(p,h,S),st=bi?late?Math.max(arr,bi):bi:up(Math.max(arr,mn,h?h[0]:0,p.at||0,p.jour?S.up-.4:0,vi-arr<=ATTENTE?vi:0)),jeu=Math.max(0,st-arr),z=out.at(-1),tot=!out.length&&i>0&&!late;
   // En avance ? On part plus tard du logement, ou on allonge le temps libre juste avant. On n’attend pas devant la porte.
-  if(tot){t+=jeu;dep=t;if(mo&&(t>=mL+.25||i===f.n-1&&t>=mL-.5))midi=true}else if(z?.free!==undefined){z.free+=jeu;t+=jeu}else if(jeu>.7){/* Longue attente autour de midi, dans un planning fait à la main : c'est la pause déjeuner */const dj=L.mien&&!midi&&Math.min(t+jeu,mL+2.5)-Math.max(t,mL-.5)>=.75;if(dj||!sans(p.id))out.push(dj?{free:jeu,t,lib:'midi',lit:home&&pos?travel(pos,home,f).m:null}:{free:jeu,t,av:p.id});if(dj)midi=true;t+=jeu}
+  if(tot){t+=jeu;dep=t;if(mo&&(t>=mL+.25||i===f.n-1&&t>=mL-.5))midi=true}else if(z?.free!==undefined){z.free+=jeu;t+=jeu}else if(jeu>.7){/* Longue attente autour de midi, dans un planning fait à la main : c'est la pause déjeuner */const dj=L.mien&&!midi&&Math.min(t+jeu,mL+2.5)-Math.max(t,mL-.5)>=.75;if(dj||!sans(p.id))out.push(dj?{free:jeu,t,lib:'midi',lit:home&&pos?travel(pos,home,f).m:null,dj:1}:{free:jeu,t,av:p.id});if(dj)midi=true;t+=jeu}
   if(p.k!=='e')wait+=(p.exc?Math.max(0,jeu-1):jeu)*(tot?.6:1);mv+=p.exc?tr.m*.4:tr.m;if(tr.m)out.push({tr});if(late)out.push({late:dayo.late.m});
   // Un spectacle à heure fixe se prend au début
   const e=st+p.d,bad=bi?!late&&arr>bi+.02||e>b+(p.moi?nuit_:0)+.01:!h||e>h[1]+.01||p.at&&p.k!=='e'&&st>p.at+.3||e>b+.01||!L.mien&&(p.jour&&e>S.down+.6||p.k==='d'&&e>18.6&&e>S.down+.6);/* Une étape à soi juste après l’arrivée, même un peu tôt : on prévient, mais le reste de la journée se remplit */if(bad&&(i||!p.moi||!bi||e>b+nuit_||out.some(x=>x.p)))ok=false;out.push({p,t:st,bad});t=e;pos=p.p;if(p.mid)midi=true;
   if(p.exc){const m=p.tr?.[0]||60;midi=true;mv+=m*.4;t+=m/60;out.push({tr:{m,h:p.tr?.[1]||C.mv,exc:2}});pos=home||C.c;if(p.k!=='e'&&t>b+.01)ok=false}};
  for(const id of dayo.ids){const p=C.B[id];if(!p)continue;const tv=p.exc?(p.tr?.[0]||60)/60:pos?travel(pos,p.p,f).m/60:0,bi=rdv(L,id,iso);
   // Billet à heure fixe : la pause de midi se prend avant s'il y a le temps, sinon après
-  if(bi){const lib=bi-tv;if(!midi&&lib>=Math.max(t,mL)+creux-.01){if(out.length)out.push({free:lib-t,t,lib:'midi',lit:home?travel(pos,home,f).m:null});if(out.length)t=lib;midi=true}visit(p);continue}
-  const mo=veutA(L,p,i),vz=mo?mo.m==='matin'?0:mo.a-t-tv:p.mo&&!p.exc?viser(p,hours(L,p,iso),S)-t-tv:0,vide=vz>1&&(mo||vz<=ATTENTE)&&t>=mL-1.5&&t+vz>mL+1.25;if(!midi&&!p.exc&&!(p.mid&&t<mL+1)&&(t>=mL+.2||vide||(t>=mL-(tv>1&&creux>1?1.25:.6)&&t+(tv>1&&creux>1?tv:0)+p.d>mL+1.8))){const fin=up(Math.max(t,mL)+creux);out.push({free:fin-t,t,lib:'midi',lit:home?travel(pos,home,f).m:null});t=fin;midi=true}visit(p)}
+  if(bi){const lib=bi-tv;if(!midi&&(!g||g.av===id&&!g.dj)&&lib>=Math.max(t,mL)+creux-.01){if(out.length)out.push({free:lib-t,t,lib:'midi',lit:home?travel(pos,home,f).m:null});if(out.length)t=lib;midi=true}visit(p);continue}
+  const mo=veutA(L,p,i),vz=mo?mo.m==='matin'?0:mo.a-t-tv:p.mo&&!p.exc?viser(p,hours(L,p,iso),S)-t-tv:0,vide=vz>1&&(mo||vz<=ATTENTE)&&t>=mL-1.5&&t+vz>mL+1.25;if(!midi&&!p.exc&&(g?g.av===id&&!g.dj:!(p.mid&&t<mL+1)&&(t>=mL+.2||vide||(t>=mL-(tv>1&&creux>1?1.25:.6)&&t+(tv>1&&creux>1?tv:0)+p.d>mL+1.8)))){const fin=up(Math.max(t,mL)+creux);out.push({free:fin-t,t,lib:'midi',lit:home?travel(pos,home,f).m:null});t=fin;midi=true}visit(p)}
  let avance=false;const eve=dayo.eve&&C.B[dayo.eve],soir=mD+PAUSE.soir,exc=out.at(-1)?.tr?.exc;
  if(b>=21&&eve){if(eve.eat){/* On y mange : pas de pause avant, mais on y va le soir, pas en plein après-midi */const h0=pos?travel(pos,eve.p,f).m/60:0,E=rdv(L,eve.id,iso)||Math.max(eve.at||mD-1,up(t+h0));if(E-t-h0>.7&&(out.length||!i)&&!sans(eve.id))out.push({free:0,t,lib:'',lit:null,av:eve.id});visit(eve,E)}else{const h0=pos?travel(pos,eve.p,f).m:0,h1=home&&!exc?travel(pos,home,f):{m:0},h2=home?travel(home,eve.p,f):{m:0},he=hours(L,eve,iso),vi=viser(eve,he,S),bi=rdv(L,eve.id,iso),avant=bi?bi+eve.d<soir-.4:!eve.at&&vi&&eve.mo==='couchant'&&vi<soir&&vi>=17.25,E=bi||(sans('soir')?Math.max(vi<22.5?vi:0,up(t+h0/60)):eve.at&&eve.at<soir?eve.at:avant?up(Math.max(vi,t+h0/60+.25)):Math.max(soir,vi<22.5?vi:0,up(t+h0/60+1.25)));avance=avant;
    // Le logement est sur le chemin : on y repasse se poser avant de ressortir
@@ -115,7 +117,7 @@ function run(L,i,dayo,creux=PAUSE.midi){
  if(avance&&!sans('fin'))out.push({free:Math.max(1.5,soir-t),t:t+(out.at(-1).home?.m||0)/60,lib:'soir',fin:1});
  if(b>=21&&!eve&&out.length&&soir-t>.7&&!sans('fin'))out.push({free:soir-t,t:t+(out.at(-1).home?.m||0)/60,lib:'soir',fin:1});
  // Dernier jour : on repasse au logement prendre les bagages
- const sac=i&&i===f.n-1&&nuit(L,i-1)&&pos&&!C.car?travel(pos,from,f).m:0;if(out.length)mv+=sac;return{out,ok:ok&&t+sac/60+(midi||!out.length||b>=21&&eve?0:.75)<=b+nuit_+.01,wait,mv,end:t,dep,sac,tard}}
+ const sac=i&&i===f.n-1&&nuit(L,i-1)&&pos&&!C.car?travel(pos,from,f).m:0;if(out.length)mv+=sac;return{out,ok:ok&&t+sac/60+(midi||!out.length||b>=21&&eve?0:.75)<=b+nuit_+.01,wait,mv,end:t,dep,sac,tard,cx:creux}}
 
 function score(L,p,i,cl){const f=L.f;let x=p.w+(p.plus?.[dow(date(L,i))]||0);const hit=p.t.filter(t=>f.tags.includes(t)).length;x+=hit*2.3-(hit?0:1.2);
  if(f.who==='famille')x+=p.kid?2:p.adult?-20:0;else if(p.fam)x-=12;if(f.who==='couple'&&p.t.includes('vue'))x+=1;if(f.who==='solo'&&(p.t.includes('balade')||p.t.includes('secret')))x+=.8;if(f.who==='amis'&&p.t.includes('pub'))x+=1;if(f.acc&&p.st)x-=20;
@@ -180,7 +182,14 @@ function egaliser(L){const jour=d=>d.ids.length&&d.ids.some(x=>C.B[x].exc),plein
 // Une journée un peu trop longue se contente d’une heure de pause
 function runs(L){use(L);return L.days.map((d,i)=>deroule(L,i,d))}
 // Dans un planning fait à la main, une journée chargée peut se contenter d’une demi-heure le midi
-function deroule(L,i,o){const r=run(L,i,o);if(r.ok)return r;const c=L.mien&&run(L,i,o,.5);if(c&&!c.ok)return c;const q=run(L,i,o,1);return q.ok?q:c||r}
+function deroule(L,i,o){const m=o.mi?.c===sigJ(o)&&o.mi,mL=C.late?13.25:12;let z=null;
+ // La pause reste où elle était, quitte à la raccourcir un peu
+ if(m)for(const k of m.k>1?[m.k,1]:[m.k]){const r=run(L,i,o,k,m),e=r.out.find(x=>x.lib==='midi');if(e&&avantQui(r,e)===m.av&&e.t>=mL-1&&e.t<=mL+2.5){if(r.ok)return r;z??=r}}
+ const n=(()=>{const r=run(L,i,o);if(r.ok)return r;const c=L.mien&&run(L,i,o,.5);if(c&&!c.ok)return c;const q=run(L,i,o,1);return q.ok?q:c||r})();return n.ok?n:z||n}
+// Changer une durée ne doit bouger que les heures : la pause de midi garde sa place et sa longueur tant que l'ordre reste le même et qu'elle tombe encore à midi.
+// jour.mi = {c: l'ordre du jour, av: l'étape qui suit la pause, k: sa longueur, dj: 1 si c'est une attente qui sert de pause}
+const sigJ=o=>o.ids.join()+'|'+(o.eve||''),avantQui=(r,e)=>r.out.slice(r.out.indexOf(e)+1).find(x=>x.p)?.p.id;
+function figeMidi(L,i){use(L);const{mi:_,...d}=L.days[i],r=deroule(L,i,L.days[i]),e=r.out.find(x=>x.lib==='midi'),av=e&&avantQui(r,e);L.days[i]=av?{...d,mi:{c:sigJ(d),av,k:r.cx,...(e.dj?{dj:1}:{})}}:d}
 // En retard : on décale à partir d’une étape et on enlève ce qui ne rentre plus.
 function retard(L,i,id,m){use(L);const d={...L.days[i],late:{id,m}},out=[],from=d.ids.indexOf(id),K=d.lock||[];
  const drop=()=>{const c=d.ids.map((x,k)=>({x,k})).filter(({x,k})=>k>from&&from>=0&&x!==id).sort((a,b)=>(K.includes(a.x)-K.includes(b.x))||poidsA(L,C.B[a.x])-poidsA(L,C.B[b.x]))[0],o=x=>L.rg?.[x]?.o||0;if(c&&!(d.eve&&d.eve!==id&&o(d.eve)<o(c.x))){d.ids=d.ids.filter(x=>x!==c.x);out.push(c.x);return true}if(d.eve&&d.eve!==id){out.push(d.eve);d.eve=null;return true}return false};
@@ -203,11 +212,16 @@ function noteOrdre(L,i,o){const r=deroule(L,i,o),b=bounds(L,i).b,iso=date(L,i),S
 function ranger(L,i){use(L);const d={...L.days[i],late:null},iso=date(L,i),S=sun(C,iso),X=[...new Set([...d.ids,d.eve])].filter(x=>C.B[x]),K=X.filter(x=>d.lock?.includes(x)&&!rdv(L,x,iso)),figee=K.includes(d.eve),
   soirs=figee?[d.eve]:bounds(L,i).b<21?[null]:[null,...X.filter(x=>{const p=C.B[x],h=rdv(L,x,iso);const mo=veutA(L,p,i);return!p.exc&&!K.includes(x)&&(h?h>=17:mo?mo.m==='soir':p.k!=='d'||soirable(p,S))})],
   va=q=>K.every((x,k)=>!k||q.indexOf(x)<0||q.indexOf(K[k-1])<0||q.indexOf(x)>q.indexOf(K[k-1]));let top=null;
- const vois=(ids,eve)=>{if(!va(ids))return-1/0;const o={...d,ids,eve},v=noteOrdre(L,i,o);if(!top||v>top.v+1e-9)top={o,v};return v};
+ const vu=new Map(),vois=(ids,eve)=>{const c=ids.join()+'|'+eve;if(vu.has(c))return vu.get(c);if(!va(ids))return-1/0;const o={...d,ids,eve},v=noteOrdre(L,i,o);vu.set(c,v);if(!top||v>top.v+1e-9)top={o,v};return v},
+  // Tout ce qu'on obtient en bougeant une étape : la glisser ailleurs, l'échanger avec une autre, ou retourner un morceau de la journée
+  bouge=(q,x)=>{const s=q.filter(y=>y!==x),k0=q.indexOf(x),r=[];for(let z=0;z<=s.length;z++)if(z!==k0)r.push(s.toSpliced(z,0,x));for(let z=k0+1;z<q.length;z++)r.push(q.with(k0,q[z]).with(z,x),[...q.slice(0,k0),...q.slice(k0,z+1).reverse(),...q.slice(z+1)]);return r},
+  mieux=(L_,v,e)=>{let m=null;for(const c of L_){const w=vois(c,e);if(w>v+.01&&(!m||w>m.w))m={c,w}}return m};
  for(const e of soirs){const R=X.filter(x=>x!==e);if(R.length<(soirs.length>3?5:6)){for(const q of perms(R))vois(q,e);continue}
   // Trop d'étapes pour tout essayer : on part de trois bons débuts, et on déplace une étape à la fois tant que ça s'améliore
   const plusPres=(()=>{const q=[];let p=dodo(L,i)||C.c,r=[...R];while(r.length){const x=r.reduce((a,b)=>km(p,C.B[a].p)<=km(p,C.B[b].p)?a:b);q.push(x);p=C.B[x].p;r=r.filter(y=>y!==x)}return q})(),fin=x=>rdv(L,x,iso)||hours(L,C.B[x],iso)?.[1]||30;
-  for(let q of[R,plusPres,[...R].sort((a,b)=>fin(a)-fin(b))]){let v=vois(q,e);for(let k=0,b=true;b&&k<6;k++){b=false;for(const x of R){const s=q.filter(y=>y!==x),k0=q.indexOf(x);let m=null;const tente=c=>{const w=vois(c,e);if(w>v+.01&&(!m||w>m.w))m={c,w}};for(let z=0;z<=s.length;z++)if(z!==k0)tente(s.toSpliced(z,0,x));for(let z=k0+1;z<q.length;z++){tente(q.with(k0,q[z]).with(z,x));tente([...q.slice(0,k0),...q.slice(k0,z+1).reverse(),...q.slice(z+1)])}if(m){q=m.c;v=m.w;b=true}}}}}
+  for(let q of[R,plusPres,[...R].sort((a,b)=>fin(a)-fin(b))]){let v=vois(q,e);for(let k=0,b=true;b&&k<6;k++){b=false;for(const x of R){const m=mieux(bouge(q,x),v,e);if(m){q=m.c;v=m.w;b=true}}}}
+  // Et depuis l'ordre actuel, le meilleur changement possible à chaque pas : sans ça, une heure notée pouvait laisser la journée dans un mauvais ordre
+  for(let q=R,v=vois(q,e),k=0;k<8;k++){const m=mieux(R.flatMap(x=>bouge(q,x)),v,e);if(!m)break;q=m.c;v=m.w}}
  L.days[i]=top?.o||{...d,ids:X,eve:null};return deroule(L,i,L.days[i])}
 function rangerTout(L){use(L);return L.days.map((_,i)=>ranger(L,i))}
 // Nouvelles dates : chaque jour garde ses activités. Si le séjour glisse en entier, le premier jour reste le premier jour.
@@ -231,7 +245,10 @@ function ordonner(L,i){const d=L.days[i],K=(d.lock||[]).filter(x=>d.ids.includes
 // Pose un billet à son jour et à son heure, puis range la journée autour. Ce qui ne rentre plus part vers un autre jour quand il y a de la place.
 // Rend {j, ok, partis:[[id, jour ou -1]]}, ou null si la date est hors du voyage.
 function caleBillet(L,id,iso,t){use(L);const p=C.B[id],j=L.days.findIndex((_,i)=>date(L,i)===iso);if(j<0||!p)return null;
- if(L.mien){L.days=L.days.map((d,i)=>{const o={...d,ids:d.ids.filter(x=>x!==id),eve:d.eve===id?null:d.eve,lock:(d.lock||[]).filter(x=>x!==id)};return i===j?{...o,ids:[...o.ids,id],lock:[...o.lock,id]}:o});(L.hb??={})[id]=[iso,t];const r=ranger(L,j);return{j,ok:!r.out.some(e=>e.p?.id===id&&e.bad),partis:[]}}
+ if(L.mien){const la=L.days[j].ids.includes(id)||L.days[j].eve===id?L.days[j]:null;L.days=L.days.map((d,i)=>{const o={...d,ids:d.ids.filter(x=>x!==id),eve:d.eve===id?null:d.eve,lock:(d.lock||[]).filter(x=>x!==id)};return i===j?{...o,ids:[...o.ids,id],lock:[...o.lock,id]}:o});(L.hb??={})[id]=[iso,t];let r=ranger(L,j);
+  // L'étape était déjà ce jour-là et l'ordre d'avant va presque aussi bien : on le garde
+  if(la){const o={...la,late:null,lock:L.days[j].lock},q=deroule(L,j,o);if(q.ok&&noteOrdre(L,j,o)>noteOrdre(L,j,L.days[j])-4){L.days[j]=o;r=q}}
+  return{j,ok:!r.out.some(e=>e.p?.id===id&&e.bad),partis:[]}}
  const sans=(o,x)=>({...o,ids:o.ids.filter(y=>y!==x),eve:o.eve===x?null:o.eve}),B=bounds(L,j),S=sun(C,iso),soir=B.b>=21&&t>=17&&!p.exc&&(p.k!=='d'||soirable(p,S)||t>=18.5);
  L.days=L.days.map(d=>d.ids.includes(id)||d.eve===id||d.lock?.includes(id)?{...sans(d,id),lock:(d.lock||[]).filter(x=>x!==id)}:d);(L.hb??={})[id]=[iso,t];
  let o={...L.days[j],late:null};const mur=new Set(o.lock||[]),ordre=[...o.ids].filter(x=>mur.has(x)&&!rdv(L,x,iso)),
@@ -249,8 +266,12 @@ function ailleurs(L,x,j){const q=C.B[x];let g=null;if(!q.exc)L.days.forEach((d,i
 // Plus d'une heure de gagnée, ou une journée qui se retrouve vide : on complète.
 const caleArrivee=(L,gain=0)=>caleJour(L,0,gain);
 // Un ordre qui tient toujours, avec les moments demandés : on n'y touche pas
-const ordreTient=(L,i)=>{const r=run(L,i,L.days[i]);return r.ok&&r.out.every(e=>{const w=e.p&&veutA(L,e.p,i);return!w||e.t>=w.a-.09&&e.t<=w.b+.09})};
-function caleJour(L,i,gain=0){use(L);if(L.mien){if(!i||!ordreTient(L,i))ranger(L,i);return[]}const d0={...L.days[i],late:null},mur=new Set([...(d0.lock||[]),...[...d0.ids,d0.eve].filter(x=>x&&(C.B[x].moi||estPris(C.B[x])))]),ordre=d0.ids.filter(x=>d0.lock?.includes(x)&&!rdv(L,x,date(L,i))),
+const ordreTient=(L,i)=>{const r=deroule(L,i,L.days[i]);return r.ok&&r.out.every(e=>{const w=e.p&&veutA(L,e.p,i);return!w||e.t>=w.a-.09&&e.t<=w.b+.09})};
+// L'ordre du voyageur ne tient plus : on en cherche un autre, gardé seulement s'il fait tout tenir. Rend vrai si l'ordre a changé.
+function rattrape(L,i){use(L);if(ordreTient(L,i))return false;const av=L.days[i],ok=deroule(L,i,av).ok,r=ranger(L,i);if(!r.ok||ok&&!ordreTient(L,i)){L.days[i]=av;return false}return sigJ(L.days[i])!==sigJ(av)}
+// Un autre ordre ferait-il tenir cette journée ? Calculé sur une copie, rien ne bouge.
+const autreOrdre=(L,i)=>!!L.mien&&!deroule(L,i,L.days[i]).ok&&rattrape({...L,days:[...L.days]},i);
+function caleJour(L,i,gain=0){use(L);if(L.mien){if(i)rattrape(L,i);else ranger(L,i);return[]}const d0={...L.days[i],late:null},mur=new Set([...(d0.lock||[]),...[...d0.ids,d0.eve].filter(x=>x&&(C.B[x].moi||estPris(C.B[x])))]),ordre=d0.ids.filter(x=>d0.lock?.includes(x)&&!rdv(L,x,date(L,i))),
   range=o=>{let m=null;for(const ids of o.ids.length<5||o.ids.length===d0.ids.length&&o.ids.length<7?perms(o.ids):[o.ids]){if(ordre.some((x,k)=>k&&ids.indexOf(x)<ids.indexOf(ordre[k-1])))continue;const q={...o,ids},v=rate(L,i,q,coeur(q));if(v>-1e8&&(!m||v>m.v))m={q,v}}return m};
  let m=range(d0);if(!m){const libres=[...d0.ids,d0.eve].filter(x=>x&&!mur.has(x));for(let k=1;k<2**libres.length;k++){const non=new Set(libres.filter((_,i)=>k>>i&1)),c=range({...d0,ids:d0.ids.filter(x=>!non.has(x)),eve:non.has(d0.eve)?null:d0.eve});if(c){c.v-=non.size*2;if(!m||c.v>m.v)m=c}}}
  // L'ordre d'avant tient encore et n'est pas beaucoup moins bon : on n'y touche pas

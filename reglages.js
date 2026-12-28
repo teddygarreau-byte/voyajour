@@ -7,12 +7,13 @@ const dureeFixe=p=>!!(p.exc||p.at||REV.has(p.id));
 // Après un changement de durée, le guide de ce voyage est refait
 function rebatit(l){if(!l.pack){l.base??=l.city;l.plus??=[];l.city=cleVille(TR,l)}batit(l);use(l)}
 // q : {m, d, o}, seulement ce qui change
-function regleAct(l,id,q){use(l);l.mien=1;const p=C.B[id],r={...(l.rg?.[id]||{}),...q};
+// Seul un nouveau moment peut changer l'ordre de la journée. Une durée ne décale que les heures.
+function regleAct(l,id,q){use(l);l.mien=1;const p=C.B[id],r={...(l.rg?.[id]||{}),...q},j=jourDe(l,id);if(j>=0&&'d'in q)figeMidi(l,j);
  if('d'in q&&p.moi){delete r.d;poseLieu(l,{...p,d:q.d})}else if(r.d===(p.d0||p.d)&&'d'in q)delete r.d;
  for(const k in r)if(!r[k])delete r[k];const g={...(l.rg||{})};if(Object.keys(r).length)g[id]=r;else delete g[id];if(Object.keys(g).length)l.rg=g;else delete l.rg;
  if('d'in q&&!p.moi)rebatit(l);
  if('m'in q&&p.moi&&!l.hb?.[id]){const{eat,mid,rep,soi,k,hh,...y}=C.B[id];poseLieu(l,{...y,...formeMoi(y.n,{rep:rep||eat||mid,soi,m:r.m})})}
- const j=jourDe(l,id);if(j>=0)ranger(l,j)}
+ if(j>=0&&('m'in q&&!(q.m&&ordreTient(l,j))||'o'in q&&!deroule(l,j,l.days[j]).ok))ranger(l,j)}
 const oublieRegl=(l,id)=>{const r=l.rg?.[id];if(!r)return;delete l.rg[id];if(!Object.keys(l.rg).length)delete l.rg;if(r.d)rebatit(l)};
 // Avec les trajets et les bagages : cette activité, seule ce jour-là, à ce moment-là
 function tientSeule(l,p,i,m){const Q={...l,mien:1,hb:undefined,tri:undefined,rg:{...(l.rg||{}),[p.id]:{...(l.rg?.[p.id]||{}),m}},days:l.days.map((d,k)=>k===i?{ids:[p.id],eve:null,rain:false,lock:[]}:d)},r=ranger(Q,i),w=veutA(Q,p,i),e=r.out.find(e=>e.p);use(l);return r.ok&&!!w&&e.t>=w.a-.09&&e.t<=w.b+.09}
