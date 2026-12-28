@@ -2,8 +2,8 @@
 Object.assign(IC,{moins:'M5 12h14'});
 const QUANDS=[['','Peu importe'],['matin','Le matin'],['aprem','L’après-midi'],['soir','Le soir']],ditMoment=m=>QUANDS.find(x=>x[0]===m)[1];
 const PAS_D=[1/12,1/6,.25,1/3,.5,.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4,4.5,5,6,7,8];
-// Un spectacle, une excursion : la durée est celle de la séance ou de la journée
-const dureeFixe=p=>!!(p.exc||p.at||REV.has(p.id));
+// Un spectacle avec billet, le réveillon, une excursion : la durée est celle de la séance ou de la journée. Une parade dans la rue, on s'en va quand on veut.
+const dureeFixe=p=>!!(p.exc||p.at&&p.book||REV.has(p.id));
 // Après un changement de durée, le guide de ce voyage est refait
 function rebatit(l){if(!l.pack){l.base??=l.city;l.plus??=[];l.city=cleVille(TR,l)}batit(l);use(l)}
 // q : {m, d, o}, seulement ce qui change
