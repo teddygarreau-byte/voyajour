@@ -1,6 +1,6 @@
 // Conseiller un échange entre deux jours quand il fait gagner du trajet. Rien ne bouge sans un oui, et un non est retenu.
 const GAIN_MIN=15;let ECH={k:'',v:null,t:0};
-const cleE=l=>[TR.id,leg,l.city,JSON.stringify(l.days.map(d=>[d.ids,d.eve,d.lock])),JSON.stringify([l.rg,l.hb,l.deb,l.ech,l.f,l.log]),TR.done.join()].join('|');
+const cleE=l=>[TR.id,leg,l.city,JSON.stringify(l.days.map(d=>[d.ids,d.eve,d.lock])),JSON.stringify([l.rg,l.hb,l.deb,l.sl,l.ech,l.f,l.log]),TR.done.join()].join('|');
 // Ce qu'on a le droit de proposer de bouger : ni réservé, ni à heure fixe, ni un repas ou un rendez-vous
 const bougeE=(l,id)=>{const p=C.B[id];return!!p&&!fixeA(l,id)&&!p.at&&!p.exc&&!REV.has(id)&&!(p.moi&&(!p.adr||p.rep||p.soi||p.eat||p.mid))&&!l.days.some(d=>d.lock?.includes(id)&&!p.moi)};
 // Le tour d'une journée, à vol d'oiseau puis converti en minutes : assez juste pour trier les idées, bien plus rapide que de tout ranger

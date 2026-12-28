@@ -1,7 +1,7 @@
 // Régler une activité dans un planning fait à la main : son moment de la journée, le temps qu'on y passe, et si on y tient vraiment.
 Object.assign(IC,{moins:'M5 12h14'});
 const QUANDS=[['','Peu importe'],['matin','Le matin'],['aprem','L’après-midi'],['soir','Le soir']],ditMoment=m=>QUANDS.find(x=>x[0]===m)[1];
-const PAS_D=[.25,.5,.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4,4.5,5,6,7,8];
+const PAS_D=[1/12,1/6,.25,1/3,.5,.75,1,1.25,1.5,1.75,2,2.5,3,3.5,4,4.5,5,6,7,8];
 // Un spectacle, une excursion : la durée est celle de la séance ou de la journée
 const dureeFixe=p=>!!(p.exc||p.at||REV.has(p.id));
 // Après un changement de durée, le guide de ce voyage est refait
